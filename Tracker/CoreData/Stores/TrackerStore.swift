@@ -15,7 +15,6 @@ final class TrackerStore: NSObject {
     weak var delegate: TrackerStoreDelegate?
 
     private let context: NSManagedObjectContext
-    private let uiColorMarshalling = UIColorMarshalling()
 
     private lazy var fetchedResultsController: NSFetchedResultsController = {
         let request = TrackerEntity.fetchRequest()
@@ -84,7 +83,7 @@ final class TrackerStore: NSObject {
         trackerEntity.trackerId = tracker.id
         trackerEntity.name = trimmedName
         trackerEntity.emoji = tracker.emoji
-        trackerEntity.colorHex = uiColorMarshalling.hexString(
+        trackerEntity.colorHex = UIColorMarshalling.hexString(
             from: tracker.color
         )
         trackerEntity.schedule = tracker.schedule as NSObject?

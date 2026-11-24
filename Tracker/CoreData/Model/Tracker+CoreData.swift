@@ -9,8 +9,7 @@ import UIKit
 
 extension Tracker {
     init?(
-        from entity: TrackerEntity,
-        colorMarshalling: UIColorMarshalling = UIColorMarshalling()
+        from entity: TrackerEntity
     ) {
         guard
             let trackerID = entity.trackerId,
@@ -23,7 +22,7 @@ extension Tracker {
 
         self.id = trackerID
         self.name = name
-        self.color = colorMarshalling.color(from: color)
+        self.color = UIColorMarshalling.color(from: color)
         self.emoji = emoji
         self.schedule = entity.schedule as? Set<WeekDay>
     }

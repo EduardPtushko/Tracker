@@ -45,9 +45,9 @@ final class EmptyStateView: UIView {
         setupView()
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
-        // This view is not initialized via Storyboard
-        fatalError("init(coder:) has not been implemented")
+        nil
     }
 
     // MARK: - Private Methods

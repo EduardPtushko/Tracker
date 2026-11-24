@@ -83,8 +83,9 @@ final class TrackersViewController: UIViewController {
         self.categories = self.dataStore.fetchCategories()
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        nil
     }
 
     // MARK: - Lifecycles

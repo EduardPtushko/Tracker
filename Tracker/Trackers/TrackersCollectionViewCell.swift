@@ -56,7 +56,7 @@ protocol TrackersCollectionViewCellDelegate: AnyObject {
 }
 
 final class TrackersCollectionViewCell: UICollectionViewCell {
-    
+
     private enum Layout {
         static let cardCornerRadius: CGFloat = 16
         static let cardHeightMultiplier: CGFloat = 3.0 / 5.0
@@ -69,10 +69,10 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
         static let bottomStackTopSpacing: CGFloat = 8
         static let bottomInset: CGFloat = 16
     }
-    
+
     // MARK: - Private Properties
 
-        private var trackerID: UUID?
+    private var trackerID: UUID?
 
     // MARK: - Public Properties
 
@@ -107,7 +107,10 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
     private lazy var titleLabel: UILabel = {
         let label = UILabel()
         label.translatesAutoresizingMaskIntoConstraints = false
-        label.font = UIFont.systemFont(ofSize: Layout.titleFontSize, weight: .medium)
+        label.font = UIFont.systemFont(
+            ofSize: Layout.titleFontSize,
+            weight: .medium
+        )
         label.textColor = UIColor(resource: .trackerWhite)
         label.numberOfLines = 2
         return label
@@ -133,7 +136,7 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
     private lazy var plusButton: UIButton = {
         let button = UIButton()
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.setImage(UIImage(systemName: "plus"), for: .normal)
+        button.setImage(UIImage(systemName: SystemImage.plus), for: .normal)
         button.setPreferredSymbolConfiguration(
             UIImage.SymbolConfiguration(
                 pointSize: Layout.buttonSymbolPointSize,
@@ -162,8 +165,9 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
         setupConstraints()
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        nil
     }
 
     override func prepareForReuse() {
@@ -172,7 +176,7 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
         titleLabel.text = nil
         emojiLabel.text = nil
         countLabel.text = nil
-        plusButton.setImage(UIImage(systemName: "plus"), for: .normal)
+        plusButton.setImage(UIImage(systemName: SystemImage.plus), for: .normal)
         plusButton.alpha = 1.0
         plusButton.backgroundColor = nil
         cardView.backgroundColor = nil
@@ -180,8 +184,7 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
 
     // MARK: - Public Methods
 
-    func configure(with viewModel: TrackerCellViewModel)
-    {
+    func configure(with viewModel: TrackerCellViewModel) {
         trackerID = viewModel.id
         cardView.backgroundColor = viewModel.color
         emojiLabel.text = viewModel.emoji
@@ -189,7 +192,7 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
         plusButton.backgroundColor = viewModel.color
         countLabel.text = viewModel.completedDaysText
 
-        let imageName = viewModel.isCompleted ? "checkmark" : "plus"
+        let imageName = viewModel.isCompleted ? SystemImage.checkmark : SystemImage.plus
         plusButton.setImage(
             UIImage(systemName: imageName),
             for: .normal
@@ -284,9 +287,11 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
             ViewPreview {
                 let cell = TrackersCollectionViewCell()
                 cell.configure(
-                    with: TrackerCellViewModel( tracker: MockTrackerData.tracker,
-                    isCompleted: false,
-                    completedDays: 0)
+                    with: TrackerCellViewModel(
+                        tracker: MockTrackerData.tracker,
+                        isCompleted: false,
+                        completedDays: 0
+                    )
                 )
                 return cell
             }
@@ -295,9 +300,11 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
             ViewPreview {
                 let cell = TrackersCollectionViewCell()
                 cell.configure(
-                    with: TrackerCellViewModel( tracker: MockTrackerData.tracker,
-                    isCompleted: true,
-                    completedDays: 4)
+                    with: TrackerCellViewModel(
+                        tracker: MockTrackerData.tracker,
+                        isCompleted: true,
+                        completedDays: 4
+                    )
                 )
                 return cell
             }

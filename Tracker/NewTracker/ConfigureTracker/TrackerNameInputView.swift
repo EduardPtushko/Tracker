@@ -42,10 +42,13 @@ final class TrackerNameInputView: UIView {
         textField.clearButtonMode = .whileEditing
         textField.returnKeyType = .done
         textField.delegate = self
-        textField.addAction(UIAction { [weak self] _ in
-            self?.onTextChanged?(self?.textField.text ?? "")
-            
-        }, for: .editingChanged)
+        textField.addAction(
+            UIAction { [weak self] _ in
+                self?.onTextChanged?(self?.textField.text ?? "")
+
+            },
+            for: .editingChanged
+        )
         return textField
     }()
 
@@ -54,7 +57,10 @@ final class TrackerNameInputView: UIView {
         label.translatesAutoresizingMaskIntoConstraints = false
         label.text = "Ограничение \(Constants.characterLimit) символов"
         label.textColor = .trackerRed
-        label.font = .systemFont(ofSize: Constants.errorFontSize, weight: .regular)
+        label.font = .systemFont(
+            ofSize: Constants.errorFontSize,
+            weight: .regular
+        )
         label.textAlignment = .center
         label.isHidden = true
         return label
@@ -77,8 +83,9 @@ final class TrackerNameInputView: UIView {
         setupView()
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        nil
     }
 
     // MARK: - Public Methods
@@ -109,7 +116,9 @@ final class TrackerNameInputView: UIView {
             ),
             containerStack.bottomAnchor.constraint(equalTo: bottomAnchor),
 
-            textFieldContainer.heightAnchor.constraint(equalToConstant: Constants.fieldHeight),
+            textFieldContainer.heightAnchor.constraint(
+                equalToConstant: Constants.fieldHeight
+            ),
 
             textField.topAnchor.constraint(
                 equalTo: textFieldContainer.topAnchor
@@ -127,7 +136,6 @@ final class TrackerNameInputView: UIView {
             ),
         ])
     }
-
 
     private func setErrorVisible(_ isVisible: Bool) {
         guard errorLabel.isHidden == isVisible else { return }

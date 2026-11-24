@@ -118,9 +118,9 @@ final class ConfigureTrackerViewController: UIViewController {
         super.init(nibName: nil, bundle: nil)
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
-        // This controller is not initialised via Storyboard
-        fatalError("init(coder:) has not been implemented")
+        nil
     }
 
     // MARK: - Lifecycle
@@ -275,6 +275,7 @@ final class ConfigureTrackerViewController: UIViewController {
         dismiss(animated: true)
     }
 }
+
 // MARK: - ScheduleViewControllerDelegate
 
 extension ConfigureTrackerViewController: ScheduleViewControllerDelegate {

@@ -19,7 +19,7 @@ final class ScheduleTableViewCell: UITableViewCell {
     private var currentDay: WeekDay?
 
     // MARK: - UI Elements
-    
+
     private lazy var dayOfWeekLabel: UILabel = {
         let label = UILabel()
         label.translatesAutoresizingMaskIntoConstraints = false
@@ -65,7 +65,7 @@ final class ScheduleTableViewCell: UITableViewCell {
         view.translatesAutoresizingMaskIntoConstraints = false
         return view
     }()
-    
+
     // MARK: - Init
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
@@ -74,8 +74,9 @@ final class ScheduleTableViewCell: UITableViewCell {
         setupConstraints()
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        nil
     }
 
     // MARK: - Private Methods
@@ -117,18 +118,18 @@ final class ScheduleTableViewCell: UITableViewCell {
             separatorView.heightAnchor.constraint(equalToConstant: 0.5),
         ])
     }
-    
+
     // MARK: - Public Methods
 
     func showSeparator(_ isVisible: Bool) {
         separatorView.isHidden = !isVisible
     }
-    
+
     func configure(with day: WeekDay) {
         dayOfWeekLabel.text = day.getLongName
         currentDay = day
     }
-    
+
     // MARK: - Actions
 
     @objc private func switchStateChanged(_ sender: UISwitch) {

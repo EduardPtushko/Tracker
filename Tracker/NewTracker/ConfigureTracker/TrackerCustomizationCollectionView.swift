@@ -63,8 +63,9 @@ final class TrackerCustomizationCollectionView: UICollectionView {
         setupCollection()
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        nil
     }
 
     // MARK: - Lifecycles
@@ -225,6 +226,7 @@ extension TrackerCustomizationCollectionView: UICollectionViewDelegate {
         }
     }
 }
+
 // MARK: - UICollectionViewDelegateFlowLayout
 
 extension TrackerCustomizationCollectionView: UICollectionViewDelegateFlowLayout
@@ -252,7 +254,12 @@ extension TrackerCustomizationCollectionView: UICollectionViewDelegateFlowLayout
         layout collectionViewLayout: UICollectionViewLayout,
         insetForSectionAt section: Int
     ) -> UIEdgeInsets {
-        UIEdgeInsets(top: Layout.verticalInset, left: Layout.horizontalInset, bottom: Layout.verticalInset, right: Layout.horizontalInset)
+        UIEdgeInsets(
+            top: Layout.verticalInset,
+            left: Layout.horizontalInset,
+            bottom: Layout.verticalInset,
+            right: Layout.horizontalInset
+        )
     }
 
     func collectionView(
