@@ -30,6 +30,12 @@ final class TrackerButton: UIButton {
         }
     }
 
+    override var isHighlighted: Bool {
+        didSet {
+            alpha = isHighlighted ? 0.7 : 1.0
+        }
+    }
+
     private func setupView(title: String) {
         translatesAutoresizingMaskIntoConstraints = false
         setTitle(title, for: .normal)
