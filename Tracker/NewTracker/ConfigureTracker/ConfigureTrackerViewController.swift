@@ -142,10 +142,6 @@ final class ConfigureTrackerViewController: UIViewController {
         view.addSubview(scrollView)
         view.addSubview(buttonsStack)
         scrollView.addSubview(contentStack)
-
-        let defaultCategoryName = MockTrackerData.defaultCategory
-        formState.category = defaultCategoryName
-        optionsCardView.setCategorySubtitle(defaultCategoryName)
         trackersCollectionView.trackerDelegate = self
     }
 
@@ -244,7 +240,7 @@ final class ConfigureTrackerViewController: UIViewController {
     // MARK: - Actions
 
     private func didTapSchedule() {
-        let scheduleViewController = ScheduleViewController()
+        let scheduleViewController = ScheduleViewController(scheduledDays: formState.schedule)
         scheduleViewController.delegate = self
         navigationController?.pushViewController(
             scheduleViewController,
@@ -253,16 +249,22 @@ final class ConfigureTrackerViewController: UIViewController {
     }
 
     private func didTapCategory() {
-        //TODO: Push CategoryViewController
+        let viewModel = CategoryViewModel(trackerStore: dataStore, selectedCategory: formState.category)
+        let categoryViewController = CategoryViewController(viewModel: viewModel)
+        categoryViewController.didTapCategory = { [weak self] category in
+            self?.formState.category = category
+            self?.optionsCardView.setCategorySubtitle(category)
+        }
+        navigationController?.pushViewController(categoryViewController, animated: true)
     }
 
     private func didTapCreateButton() {
-        guard let category = formState.category,
-            let tracker = formState.makeTracker(for: type)
+        guard let categoryTitle = formState.category,
+            let newTracker = formState.makeTracker(for: type)
         else { return }
 
         do {
-            try dataStore.addTracker(tracker, toCategoryWithTitle: category)
+            try dataStore.addTracker(newTracker, toCategoryWithTitle: categoryTitle)
             view.window?.rootViewController?.dismiss(
                 animated: true
             )

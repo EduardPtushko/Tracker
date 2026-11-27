@@ -37,7 +37,6 @@ final class TrackerNameInputView: UIView {
     private lazy var textField: UITextField = {
         let textField = UITextField()
         textField.translatesAutoresizingMaskIntoConstraints = false
-        textField.placeholder = "Введите название трекера"
         textField.backgroundColor = .clear
         textField.clearButtonMode = .whileEditing
         textField.returnKeyType = .done
@@ -78,8 +77,10 @@ final class TrackerNameInputView: UIView {
 
     // MARK: - Init
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    // MARK: - Init
+    init(placeholder: String? = "Введите название трекера") {
+        super.init(frame: .zero)
+        textField.placeholder = placeholder
         setupView()
     }
 
@@ -182,6 +183,8 @@ extension TrackerNameInputView: UITextFieldDelegate {
         return true
     }
 }
+
+// MARK: - Preview
 
 #Preview {
     let vc = UIViewController()

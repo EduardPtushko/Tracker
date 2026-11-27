@@ -20,7 +20,10 @@ final class TrackerCategoryStore: NSObject {
     private lazy var fetchedResultsController: NSFetchedResultsController = {
         let request = TrackerCategoryEntity.fetchRequest()
         request.sortDescriptors = [
-            NSSortDescriptor(key: "title", ascending: true)
+            NSSortDescriptor(
+                key: #keyPath(TrackerCategoryEntity.title),
+                ascending: true
+            )
         ]
 
         let controller = NSFetchedResultsController(
@@ -67,40 +70,36 @@ final class TrackerCategoryStore: NSObject {
 
     func addCategory(title: String) throws {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        
+
         guard !trimmedTitle.isEmpty else {
             throw StoreError.invalidData
         }
-        
+
         let request = TrackerCategoryEntity.fetchRequest()
         request.predicate = NSPredicate(
             format: "%K == [c] %@",
             #keyPath(TrackerCategoryEntity.title),
             trimmedTitle
         )
-        
+
         if try context.count(for: request) > 0 {
             throw StoreError.duplicateRecord
         }
-        
+
         let entityCategory = TrackerCategoryEntity(context: context)
         entityCategory.title = trimmedTitle
     }
 
     func deleteCategory(title: String) throws {
-        let request = TrackerCategoryEntity.fetchRequest()
-        request.predicate = NSPredicate(
-            format: "%K == %@",
-            #keyPath(TrackerCategoryEntity.title),
-            title
-        )
-        request.fetchLimit = 1
-
-        guard let entity = try context.fetch(request).first else {
-            throw StoreError.entityNotFound
-        }
-
+        let entity = try fetchCategoryEntity(title: title)
         context.delete(entity)
+    }
+
+    func deleteAll() throws {
+        let objects = fetchedResultsController.fetchedObjects ?? []
+        for object in objects {
+            context.delete(object)
+        }
     }
 
     func fetchCategoryEntity(title: String) throws -> TrackerCategoryEntity {

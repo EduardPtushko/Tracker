@@ -18,6 +18,7 @@ protocol TrackerDataStoreProtocol: AnyObject {
     func fetchCategories() -> [TrackerCategory]
     func addCategory(title: String) throws
     func deleteCategory(title: String) throws
+    func deleteAllCategories() throws
 
     func fetchTrackers() -> [Tracker]
     func addTracker(
@@ -34,7 +35,7 @@ protocol TrackerDataStoreProtocol: AnyObject {
 
 final class TrackerDataStore: TrackerDataStoreProtocol {
 
-    var delegate: (any TrackerDataStoreDelegate)?
+    weak var delegate: (any TrackerDataStoreDelegate)?
 
     private let context: NSManagedObjectContext
     private let categoryStore: TrackerCategoryStore
@@ -60,6 +61,12 @@ final class TrackerDataStore: TrackerDataStoreProtocol {
     func addCategory(title: String) throws {
         try performWithRollback {
             try categoryStore.addCategory(title: title)
+        }
+    }
+
+    func deleteAllCategories() throws {
+        try performWithRollback {
+            try categoryStore.deleteAll()
         }
     }
 
