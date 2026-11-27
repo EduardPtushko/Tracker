@@ -15,7 +15,7 @@ final class EmptyStateView: UIView {
         let stackView = UIStackView()
         stackView.translatesAutoresizingMaskIntoConstraints = false
         stackView.axis = .vertical
-        stackView.spacing = 8
+        stackView.spacing = Constants.stackSpacing
         stackView.alignment = .center
         return stackView
     }()
@@ -27,18 +27,20 @@ final class EmptyStateView: UIView {
         return imageView
     }()
 
-    private let questionLabel: UILabel = {
+    private let descriptionLabel: UILabel = {
         let label = UILabel()
         label.translatesAutoresizingMaskIntoConstraints = false
-        label.font = UIFont.systemFont(ofSize: 12, weight: .medium)
+        label.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
+            for: .systemFont(ofSize: Constants.fontSize, weight: .medium)
+        )
+        label.adjustsFontForContentSizeCategory = true
         label.textAlignment = .center
-        label.textColor = UIColor(resource: .trackerBlack)
+        label.textColor = .trackerBlack
         label.numberOfLines = 0
-        label.lineBreakMode = .byWordWrapping
         return label
     }()
 
-    // MARK: - Initializers
+    // MARK: - Init
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -50,33 +52,56 @@ final class EmptyStateView: UIView {
         nil
     }
 
+    // MARK: - Public Methods
+
+    func configure(image: UIImage, text: String) {
+        imageView.image = image
+        descriptionLabel.text = text
+    }
+
     // MARK: - Private Methods
 
     private func setupView() {
         addSubview(stackView)
         stackView.addArrangedSubview(imageView)
-        stackView.addArrangedSubview(questionLabel)
+        stackView.addArrangedSubview(descriptionLabel)
 
         NSLayoutConstraint.activate([
             stackView.centerXAnchor.constraint(equalTo: centerXAnchor),
             stackView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            stackView.leadingAnchor.constraint(
+                greaterThanOrEqualTo: leadingAnchor,
+                constant: Constants.horizontalPadding
+            ),
+            stackView.trailingAnchor.constraint(
+                lessThanOrEqualTo: trailingAnchor,
+                constant: -Constants.horizontalPadding
+            ),
 
-            imageView.widthAnchor.constraint(equalToConstant: 80),
-            imageView.heightAnchor.constraint(equalToConstant: 80),
+            imageView.widthAnchor.constraint(
+                equalToConstant: Constants.imageSize
+            ),
+            imageView.heightAnchor.constraint(
+                equalToConstant: Constants.imageSize
+            ),
 
-            questionLabel.widthAnchor.constraint(
-                lessThanOrEqualToConstant: 200
+            descriptionLabel.widthAnchor.constraint(
+                lessThanOrEqualToConstant: Constants.maxTextWidth
             ),
         ])
     }
+}
 
-    // MARK: - Public Methods
+// MARK: - Constants
 
-    func configure(image: UIImage, text: String) {
-        imageView.image = image
-        questionLabel.text = text
+extension EmptyStateView {
+    fileprivate enum Constants {
+        static let stackSpacing: CGFloat = 8
+        static let imageSize: CGFloat = 80
+        static let maxTextWidth: CGFloat = 200
+        static let horizontalPadding: CGFloat = 16
+        static let fontSize: CGFloat = 12
     }
-
 }
 
 // MARK: - Previews

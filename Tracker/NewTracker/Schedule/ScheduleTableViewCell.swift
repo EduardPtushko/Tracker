@@ -13,7 +13,14 @@ protocol ScheduleTableViewCellDelegate: AnyObject {
 }
 
 final class ScheduleTableViewCell: UITableViewCell {
-    static let reuseIdentifier = "ScheduleTableViewCell"
+
+    private enum Layout {
+        static let horizontalInset: CGFloat = 16
+        static let fontSize: CGFloat = 17
+        static let labelToSwitchSpacing: CGFloat = 12
+    }
+
+    static let reuseIdentifier = String(describing: ScheduleTableViewCell.self)
 
     weak var delegate: ScheduleTableViewCellDelegate?
     private var currentDay: WeekDay?
@@ -23,44 +30,38 @@ final class ScheduleTableViewCell: UITableViewCell {
     private lazy var dayOfWeekLabel: UILabel = {
         let label = UILabel()
         label.translatesAutoresizingMaskIntoConstraints = false
-        label.font = UIFont.systemFont(ofSize: 17, weight: .regular)
-        label.textColor = UIColor(resource: .trackerBlack)
+        label.font = UIFont.systemFont(
+            ofSize: Layout.fontSize,
+            weight: .regular
+        )
+        label.textColor = .trackerBlack
         return label
     }()
 
     private lazy var trackerSwitch: UISwitch = {
         let trackerSwitch = UISwitch()
         trackerSwitch.translatesAutoresizingMaskIntoConstraints = false
-        trackerSwitch.isOn = false
         trackerSwitch.onTintColor = .trackerBlue
-        trackerSwitch.addTarget(
-            self,
-            action: #selector(switchStateChanged),
+        trackerSwitch.addAction(
+            UIAction { [weak self] action in
+                guard
+                    let self,
+                    let currentDay = self.currentDay,
+                    let sender = action.sender as? UISwitch
+                else { return }
+
+                self.delegate?.didToggleSwitch(
+                    for: currentDay,
+                    isOn: sender.isOn
+                )
+            },
             for: .valueChanged
         )
         return trackerSwitch
     }()
 
-    private lazy var switchStack: UIStackView = {
-        let switchStack = UIStackView()
-        switchStack.translatesAutoresizingMaskIntoConstraints = false
-        switchStack.axis = .horizontal
-        switchStack.alignment = .center
-        switchStack.distribution = .fill
-        switchStack.backgroundColor = .trackerBackgroundDay
-        switchStack.isLayoutMarginsRelativeArrangement = true
-        switchStack.layoutMargins = UIEdgeInsets(
-            top: 0,
-            left: 16,
-            bottom: 0,
-            right: 16
-        )
-        return switchStack
-    }()
-
     private let separatorView: UIView = {
         let view = UIView()
-
         view.backgroundColor = .trackerGray
         view.translatesAutoresizingMaskIntoConstraints = false
         return view
@@ -79,43 +80,62 @@ final class ScheduleTableViewCell: UITableViewCell {
         nil
     }
 
+    // MARK: - Lifecycle
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        currentDay = nil
+        separatorView.isHidden = false
+        trackerSwitch.isOn = false
+    }
+
     // MARK: - Private Methods
 
     private func setupView() {
         selectionStyle = .none
-        contentView.addSubviews([switchStack, separatorView])
-        switchStack.addArrangedSubview(dayOfWeekLabel)
-        switchStack.addArrangedSubview(trackerSwitch)
         backgroundColor = .clear
         contentView.backgroundColor = .trackerBackgroundDay
+        contentView.addSubviews([dayOfWeekLabel, trackerSwitch, separatorView])
     }
 
     private func setupConstraints() {
+        let hairlineHeight = 1 / UIScreen.main.scale
+
         NSLayoutConstraint.activate([
-            switchStack.topAnchor.constraint(equalTo: contentView.topAnchor),
-            switchStack.leadingAnchor.constraint(
-                equalTo: contentView.leadingAnchor
+            dayOfWeekLabel.leadingAnchor.constraint(
+                equalTo: contentView.leadingAnchor,
+                constant: Layout.horizontalInset
             ),
-            switchStack.trailingAnchor.constraint(
-                equalTo: contentView.trailingAnchor
+            dayOfWeekLabel.centerYAnchor.constraint(
+                equalTo: contentView.centerYAnchor
             ),
-            switchStack.bottomAnchor.constraint(
-                equalTo: contentView.bottomAnchor
+            dayOfWeekLabel.trailingAnchor.constraint(
+                lessThanOrEqualTo: trackerSwitch.leadingAnchor,
+                constant: -Layout.labelToSwitchSpacing
             ),
-            contentView.heightAnchor.constraint(equalToConstant: 75),
+
+            trackerSwitch.trailingAnchor.constraint(
+                equalTo: contentView.trailingAnchor,
+                constant: -Layout.horizontalInset
+            ),
+            trackerSwitch.centerYAnchor.constraint(
+                equalTo: contentView.centerYAnchor
+            ),
 
             separatorView.leadingAnchor.constraint(
                 equalTo: contentView.leadingAnchor,
-                constant: 16
+                constant: Layout.horizontalInset
             ),
             separatorView.trailingAnchor.constraint(
                 equalTo: contentView.trailingAnchor,
-                constant: -16
+                constant: -Layout.horizontalInset
             ),
             separatorView.bottomAnchor.constraint(
                 equalTo: contentView.bottomAnchor
             ),
-            separatorView.heightAnchor.constraint(equalToConstant: 0.5),
+            separatorView.heightAnchor.constraint(
+                equalToConstant: hairlineHeight
+            ),
         ])
     }
 
@@ -125,18 +145,12 @@ final class ScheduleTableViewCell: UITableViewCell {
         separatorView.isHidden = !isVisible
     }
 
-    func configure(with day: WeekDay) {
+    func configure(with day: WeekDay, isOn: Bool = false) {
         dayOfWeekLabel.text = day.getLongName
+        trackerSwitch.isOn = isOn
         currentDay = day
     }
 
-    // MARK: - Actions
-
-    @objc private func switchStateChanged(_ sender: UISwitch) {
-        guard let currentDay else { return }
-        delegate?.didToggleSwitch(for: currentDay, isOn: true)
-
-    }
 }
 
 // MARK: - Preview
