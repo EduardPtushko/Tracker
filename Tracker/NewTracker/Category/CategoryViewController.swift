@@ -98,9 +98,18 @@ final class CategoryViewController: UIViewController {
             for: .touchUpInside
         )
 
-        viewModel.onCategoryStateChanged = { [weak self] _ in
-            self?.tableView.reloadData()
-            self?.updateUI()
+        viewModel.onCategoryStateChanged = { [weak self] update in
+            guard let self else { return }
+            switch update {
+            case .reload:
+                self.tableView.reloadData()
+            case .delete(let row):
+                self.tableView.deleteRows(at: [IndexPath(row: row, section: 0)] , with: .automatic)
+                
+            case .insert(let row):
+                self.tableView.insertRows(at: [IndexPath(row: row, section: 0)], with: .automatic)
+            }
+            self.updateUI()
         }
         
         viewModel.onCategorySelected = { [weak self] chosenCategory in
@@ -114,8 +123,8 @@ final class CategoryViewController: UIViewController {
     }
 
     private func presentNewCategoryScreen() {
-        let newCategoryViewController = NewCategoryViewController()
-        newCategoryViewController.didAddNewCategory = { [weak self] text in
+        let newCategoryViewController = CategoryEditorViewController()
+        newCategoryViewController.didTapReadyButton = { [weak self] text in
             self?.viewModel.addCategory(for: text)
         }
         let navController = UINavigationController(
@@ -170,6 +179,10 @@ final class CategoryViewController: UIViewController {
             ),
         ])
     }
+    
+    private func deleteItem(at indexPath: IndexPath) {
+        tableView.deleteRows(at: [indexPath], with: .automatic)
+    }
 }
 
 // MARK: - UITableViewDataSource
@@ -211,9 +224,31 @@ extension CategoryViewController: UITableViewDelegate {
         didSelectRowAt indexPath: IndexPath
     ) {
         tableView.deselectRow(at: indexPath, animated: true)
-
         viewModel.selectCategory(at: indexPath.row)
     }
+    
+    func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
+        let category = viewModel.categories[indexPath.row]
+        
+        return UIContextMenuConfiguration(identifier: indexPath as NSCopying, previewProvider: nil) {[weak self] _ in
+            let edictAction = UIAction(title: "Редактировать") { [weak self] _ in
+
+                let categoryEditorController = CategoryEditorViewController(text: category)
+                categoryEditorController.didTapReadyButton = { [weak self] newTitle in
+                    self?.viewModel.updateCategory(oldTitle: category, newTitle: newTitle)
+                }
+                let navController = UINavigationController(rootViewController: categoryEditorController)
+                self?.present(navController, animated: true)
+            }
+            
+            let deleteAction = UIAction(title: "Удалить", attributes: .destructive) { [weak self] _ in
+                self?.viewModel.deleteCategory(for: category)
+            }
+            
+            return UIMenu(title: "", children: [edictAction, deleteAction])
+        }
+    }
+
 }
 
 // MARK: - Preview

@@ -90,6 +90,10 @@ final class TrackerNameInputView: UIView {
     }
 
     // MARK: - Public Methods
+    
+    func setTitle(_ text: String) {
+        textField.text = text
+    }
 
     func clear() {
         textField.text = ""

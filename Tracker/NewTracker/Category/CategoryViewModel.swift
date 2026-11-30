@@ -9,11 +9,17 @@ import Foundation
 
 typealias Binding<T> = (T) -> Void
 
+enum CategoryListUpdate {
+    case reload
+    case delete(row: Int)
+    case insert(row: Int)
+}
+
 final class CategoryViewModel {
 
     // MARK: - Bindings
 
-    var onCategoryStateChanged: Binding<[String]>?
+    var onCategoryStateChanged: Binding<CategoryListUpdate>?
     var onCategorySelected: Binding<String>?
     var onError: Binding<String>?
 
@@ -23,7 +29,8 @@ final class CategoryViewModel {
 
     private(set) var categories: [String] = [] {
         didSet {
-            onCategoryStateChanged?(categories)
+            let update = calculateUpdate(from: oldValue, to: categories)
+            onCategoryStateChanged?(update)
         }
     }
     private(set) var selectedCategory: String?
@@ -57,6 +64,22 @@ final class CategoryViewModel {
             onError?(error.localizedDescription)
         }
     }
+    
+    func deleteCategory(for title: String) {
+        do {
+            try trackerStore.deleteCategory(title: title)
+        } catch {
+            onError?(error.localizedDescription)
+        }
+    }
+    
+    func updateCategory(oldTitle: String, newTitle: String) {
+        do {
+            try trackerStore.updateCategory(oldTitle: oldTitle, newTitle: newTitle)
+        } catch {
+            onError?(error.localizedDescription)
+        }
+    }
 
     func isCategorySelected(at index: Int) -> Bool {
         guard categories.indices.contains(index) else { return false }
@@ -68,6 +91,23 @@ final class CategoryViewModel {
         let chosenCategory = categories[index]
         selectedCategory = chosenCategory
         onCategorySelected?(chosenCategory)
+    }
+    
+    // MARK: - Private Helpers
+    
+    private func calculateUpdate(from old: [String], to new: [String]) -> CategoryListUpdate {
+        let diff = new.difference(from: old)
+        
+        if diff.removals.count == 1, diff.insertions.isEmpty, case let .remove(offset, _, _) = diff.removals.first {
+            return .delete(row: offset)
+        }
+        
+        if diff.insertions.count == 1, diff.removals.isEmpty ,
+           case let .insert(offset, _, _) = diff.insertions.first {
+            return .insert(row: offset)
+        }
+        
+        return .reload
     }
 }
 

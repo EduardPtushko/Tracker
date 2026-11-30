@@ -89,6 +89,11 @@ final class TrackerCategoryStore: NSObject {
         let entityCategory = TrackerCategoryEntity(context: context)
         entityCategory.title = trimmedTitle
     }
+    
+    func updateCategory(oldTitle: String, newTitle: String) throws {
+        let entity = try fetchCategoryEntity(title: oldTitle)
+        entity.title = newTitle
+    }
 
     func deleteCategory(title: String) throws {
         let entity = try fetchCategoryEntity(title: title)

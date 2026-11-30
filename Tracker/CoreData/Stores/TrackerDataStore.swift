@@ -19,6 +19,7 @@ protocol TrackerDataStoreProtocol: AnyObject {
     func addCategory(title: String) throws
     func deleteCategory(title: String) throws
     func deleteAllCategories() throws
+    func updateCategory(oldTitle: String, newTitle: String) throws
 
     func fetchTrackers() -> [Tracker]
     func addTracker(
@@ -61,6 +62,12 @@ final class TrackerDataStore: TrackerDataStoreProtocol {
     func addCategory(title: String) throws {
         try performWithRollback {
             try categoryStore.addCategory(title: title)
+        }
+    }
+    
+    func updateCategory(oldTitle: String, newTitle: String) throws {
+        try performWithRollback {
+            try categoryStore.updateCategory(oldTitle: oldTitle, newTitle: newTitle)
         }
     }
 
