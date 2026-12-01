@@ -8,7 +8,7 @@
 import CoreData
 
 protocol TrackerStoreDelegate: AnyObject {
-    func trackersStoreDidUpdate()
+    func trackerStoreDidUpdate()
 }
 
 final class TrackerStore: NSObject {
@@ -19,7 +19,7 @@ final class TrackerStore: NSObject {
     private lazy var fetchedResultsController: NSFetchedResultsController = {
         let request = TrackerEntity.fetchRequest()
         request.sortDescriptors = [
-            NSSortDescriptor(key: "name", ascending: true)
+            NSSortDescriptor(key: #keyPath(TrackerEntity.name), ascending: true)
         ]
 
         let controller = NSFetchedResultsController(
@@ -64,6 +64,7 @@ final class TrackerStore: NSObject {
             id as CVarArg
         )
         request.fetchLimit = 1
+
         guard let entity = try context.fetch(request).first else {
             throw StoreError.entityNotFound
         }
@@ -79,6 +80,11 @@ final class TrackerStore: NSObject {
         guard !trimmedName.isEmpty, !tracker.emoji.isEmpty else {
             throw StoreError.invalidData
         }
+        
+        if (try? fetchTrackerEntity(id: tracker.id)) != nil {
+            throw StoreError.duplicateTracker
+        }
+        
         let trackerEntity = TrackerEntity(context: context)
         trackerEntity.trackerId = tracker.id
         trackerEntity.name = trimmedName
@@ -100,6 +106,6 @@ extension TrackerStore: NSFetchedResultsControllerDelegate {
     func controllerDidChangeContent(
         _ controller: NSFetchedResultsController<any NSFetchRequestResult>
     ) {
-        delegate?.trackersStoreDidUpdate()
+        delegate?.trackerStoreDidUpdate()
     }
 }

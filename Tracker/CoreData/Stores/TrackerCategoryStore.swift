@@ -89,10 +89,16 @@ final class TrackerCategoryStore: NSObject {
         let entityCategory = TrackerCategoryEntity(context: context)
         entityCategory.title = trimmedTitle
     }
-    
+
     func updateCategory(oldTitle: String, newTitle: String) throws {
+        let trimmedNewTitle = try validatedTitle(newTitle)
         let entity = try fetchCategoryEntity(title: oldTitle)
-        entity.title = newTitle
+
+        if oldTitle.caseInsensitiveCompare(trimmedNewTitle) != .orderedSame {
+            try ensureCategoryDoesNotExist(title: trimmedNewTitle)
+        }
+
+        entity.title = trimmedNewTitle
     }
 
     func deleteCategory(title: String) throws {
@@ -119,6 +125,26 @@ final class TrackerCategoryStore: NSObject {
             throw StoreError.entityNotFound
         }
         return entity
+    }
+
+    private func validatedTitle(_ title: String) throws -> String {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw StoreError.invalidData
+        }
+        return trimmed
+    }
+
+    private func ensureCategoryDoesNotExist(title: String) throws {
+        let request = TrackerCategoryEntity.fetchRequest()
+        request.predicate = NSPredicate(
+            format: "%K == [c] %@",
+            #keyPath(TrackerCategoryEntity.title),
+            title
+        )
+        if try context.count(for: request) > 0 {
+            throw StoreError.duplicateRecord
+        }
     }
 }
 

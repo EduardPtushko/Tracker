@@ -110,8 +110,7 @@ final class TrackerTypeSelectionViewController: UIViewController {
 // MARK: - Preview
 
 #Preview {
-    let store = TrackerDataStore(context: CoreDataStack.preview.viewContext)
-    return UINavigationController(
-        rootViewController: TrackerTypeSelectionViewController(dataStore: store)
+     UINavigationController(
+        rootViewController: TrackerTypeSelectionViewController(dataStore: TrackerDataStore.preview)
     )
 }

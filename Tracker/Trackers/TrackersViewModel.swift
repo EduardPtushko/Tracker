@@ -1,0 +1,173 @@
+//
+//  TrackersViewModel.swift
+//  Tracker
+//
+//  Created by Eduard Ptushko on 30.11.2026.
+//
+
+import Foundation
+
+final class TrackersViewModel {
+    var onTrackersUpdated: Binding<Void>?
+    var onError: Binding<String>?
+
+    // MARK: - Private Properties
+
+    private let dataStore: TrackerDataStoreProtocol
+    private var storeObserver: NSObjectProtocol?
+
+    private(set) var visibleCategories: [TrackerCategory] = [] {
+        didSet {
+            onTrackersUpdated?(())
+        }
+    }
+
+    private(set) var currentDate: Date = Date()
+    private var searchText: String = ""
+
+    var hasAnyTrackersForSelectedDate: Bool {
+        !visibleCategories.isEmpty
+    }
+
+    var isSearchActive: Bool {
+        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    // MARK: - Init
+
+    init(dataStore: TrackerDataStoreProtocol = TrackerDataStore()) {
+        self.dataStore = dataStore
+        observeTracker()
+    }
+
+    deinit {
+        if let storeObserver {
+            NotificationCenter.default.removeObserver(storeObserver)
+        }
+    }
+
+    // MARK: - Public Methods
+
+    func viewDidLoad() {
+        updateVisibleTrackers()
+    }
+
+    func updateDate(_ date: Date) {
+        currentDate = date
+        updateVisibleTrackers()
+    }
+
+    func updateSearchText(_ text: String?) {
+        searchText = (text ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+        updateVisibleTrackers()
+    }
+
+    func makeTrackerCreationDataStore() -> TrackerDataStoreProtocol {
+        dataStore
+    }
+
+    func toggleRecord(for trackerId: UUID) {
+        do {
+            try dataStore.toggleRecord(for: trackerId, on: currentDate)
+        } catch {
+            onError?(error.localizedDescription)
+        }
+    }
+
+    func numberOfSections() -> Int {
+        visibleCategories.count
+    }
+
+    func numberOfItems(in section: Int) -> Int {
+        guard visibleCategories.indices.contains(section) else { return 0 }
+        return visibleCategories[section].trackers.count
+    }
+
+    func categoryTitle(at section: Int) -> String {
+        guard visibleCategories.indices.contains(section) else { return "" }
+        return visibleCategories[section].title
+    }
+
+    func cellViewModel(section: Int, item: Int) -> TrackerCellViewModel? {
+        guard
+            visibleCategories.indices.contains(section),
+            visibleCategories[section].trackers.indices.contains(item)
+        else { return nil }
+
+        let tracker = visibleCategories[section].trackers[
+            item
+        ]
+        let isCompletedToday = dataStore.isTrackerCompleted(
+            id: tracker.id,
+            on: currentDate
+        )
+        let completedDaysCount = dataStore.completedDaysCount(for: tracker.id)
+        let isFutureDate =
+            Calendar.current.compare(
+                currentDate,
+                to: Date(),
+                toGranularity: .day
+            ) == .orderedDescending
+
+        return TrackerCellViewModel(
+            tracker: tracker,
+            isCompleted: isCompletedToday,
+            completedDays: completedDaysCount,
+            isCompletionEnabled: !isFutureDate
+        )
+    }
+
+    // MARK: - Private Methods
+
+    private func observeTracker() {
+        storeObserver = NotificationCenter.default.addObserver(
+            forName: .trackerDataStoreDidUpdate,
+            object: nil,
+            queue: .main,
+            using: { [weak self] _ in
+                guard let self else { return }
+                updateVisibleTrackers()
+            }
+        )
+    }
+
+    private func updateVisibleTrackers() {
+        let allCategories = dataStore.fetchCategories()
+        let weekday = Calendar.current.component(.weekday, from: currentDate)
+        guard let weekDay = WeekDay(rawValue: weekday) else { return }
+
+        visibleCategories = allCategories.compactMap({ category in
+            let filteredTrackers = category.trackers.filter { tracker in
+                let matchesDate: Bool
+
+                if let schedule = tracker.schedule {
+                    matchesDate = schedule.contains(weekDay)
+                } else {
+                    let isCompletedOnSelectedDate =
+                        dataStore.isTrackerCompleted(
+                            id: tracker.id,
+                            on: currentDate
+                        )
+                    let isCompletedEver =
+                        dataStore.completedDaysCount(for: tracker.id) > 0
+                    matchesDate = isCompletedOnSelectedDate || !isCompletedEver
+                }
+
+                let matchesSearch =
+                    searchText.isEmpty
+                    || tracker.name.lowercased().contains(searchText)
+
+                return matchesDate && matchesSearch
+            }
+
+            return filteredTrackers.isEmpty
+                ? nil
+                : TrackerCategory(
+                    title: category.title,
+                    trackers: filteredTrackers
+                )
+        })
+    }
+}

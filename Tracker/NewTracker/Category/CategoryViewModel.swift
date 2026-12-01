@@ -24,7 +24,7 @@ final class CategoryViewModel {
     var onError: Binding<String>?
 
     // MARK: - Properties
-
+    private var storeObserver: NSObjectProtocol?
     private let trackerStore: TrackerDataStoreProtocol
 
     private(set) var categories: [String] = [] {
@@ -43,11 +43,20 @@ final class CategoryViewModel {
     ) {
         self.trackerStore = trackerStore
         self.selectedCategory = selectedCategory
-        self.trackerStore.delegate = self
-        fetchCategories()
+        observeStore()
+    }
+
+    deinit {
+        if let storeObserver {
+            NotificationCenter.default.removeObserver(storeObserver)
+        }
     }
 
     // MARK: - Public Methods
+    
+    func viewDidLoad() {
+        fetchCategories()
+    }
 
     func fetchCategories() {
         categories = trackerStore.fetchCategories().map { $0.title }
@@ -64,7 +73,7 @@ final class CategoryViewModel {
             onError?(error.localizedDescription)
         }
     }
-    
+
     func deleteCategory(for title: String) {
         do {
             try trackerStore.deleteCategory(title: title)
@@ -72,10 +81,16 @@ final class CategoryViewModel {
             onError?(error.localizedDescription)
         }
     }
-    
+
     func updateCategory(oldTitle: String, newTitle: String) {
         do {
-            try trackerStore.updateCategory(oldTitle: oldTitle, newTitle: newTitle)
+            try trackerStore.updateCategory(
+                oldTitle: oldTitle,
+                newTitle: newTitle
+            )
+            if selectedCategory == oldTitle {
+                selectedCategory = newTitle
+            }
         } catch {
             onError?(error.localizedDescription)
         }
@@ -92,29 +107,37 @@ final class CategoryViewModel {
         selectedCategory = chosenCategory
         onCategorySelected?(chosenCategory)
     }
-    
+
     // MARK: - Private Helpers
-    
-    private func calculateUpdate(from old: [String], to new: [String]) -> CategoryListUpdate {
+
+    private func observeStore() {
+        storeObserver = NotificationCenter.default.addObserver(
+            forName: .trackerDataStoreDidUpdate,
+            object: nil,
+            queue: .main,
+            using: { [weak self] _ in
+                self?.fetchCategories()
+            }
+        )
+    }
+
+    private func calculateUpdate(from old: [String], to new: [String])
+        -> CategoryListUpdate
+    {
         let diff = new.difference(from: old)
-        
-        if diff.removals.count == 1, diff.insertions.isEmpty, case let .remove(offset, _, _) = diff.removals.first {
+
+        if diff.removals.count == 1, diff.insertions.isEmpty,
+            case .remove(let offset, _, _) = diff.removals.first
+        {
             return .delete(row: offset)
         }
-        
-        if diff.insertions.count == 1, diff.removals.isEmpty ,
-           case let .insert(offset, _, _) = diff.insertions.first {
+
+        if diff.insertions.count == 1, diff.removals.isEmpty,
+            case .insert(let offset, _, _) = diff.insertions.first
+        {
             return .insert(row: offset)
         }
-        
+
         return .reload
-    }
-}
-
-// MARK: - TrackerDataStoreDelegate
-
-extension CategoryViewModel: TrackerDataStoreDelegate {
-    func trackerDataStoreDidUpdate() {
-        fetchCategories()
     }
 }

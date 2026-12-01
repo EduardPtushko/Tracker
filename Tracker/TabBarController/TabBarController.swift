@@ -30,7 +30,7 @@ final class TabBarController: UITabBarController {
     }
 
     private func setUpTabs() {
-        let trackersViewController = TrackersViewController()
+        let trackersViewController = TrackersViewController(viewModel: TrackersViewModel())
         let navTrackers = UINavigationController(
             rootViewController: trackersViewController
         )

@@ -51,6 +51,7 @@ final class CategoryViewController: UIViewController {
     ) {
         self.viewModel = viewModel
         super.init(nibName: nil, bundle: nil)
+
     }
 
     @available(*, unavailable)
@@ -66,7 +67,7 @@ final class CategoryViewController: UIViewController {
         setupView()
         setupConstraints()
         setupBinding()
-        updateUI()
+        viewModel.viewDidLoad()
     }
 
     // MARK: - Private Methods
@@ -100,18 +101,36 @@ final class CategoryViewController: UIViewController {
 
         viewModel.onCategoryStateChanged = { [weak self] update in
             guard let self else { return }
+            let count = self.viewModel.categories.count
+
             switch update {
             case .reload:
                 self.tableView.reloadData()
             case .delete(let row):
-                self.tableView.deleteRows(at: [IndexPath(row: row, section: 0)] , with: .automatic)
-                
+                if count == 0 {
+                    self.tableView.reloadData()
+                } else {
+                    self.tableView.deleteRows(
+                        at: [IndexPath(row: row, section: 0)],
+                        with: .automatic
+                    )
+                    self.updateSeparators()
+                }
+
             case .insert(let row):
-                self.tableView.insertRows(at: [IndexPath(row: row, section: 0)], with: .automatic)
+                if count == 1 {
+                    self.tableView.reloadData()
+                } else {
+                    self.tableView.insertRows(
+                        at: [IndexPath(row: row, section: 0)],
+                        with: .automatic
+                    )
+                    self.updateSeparators()
+                }
             }
             self.updateUI()
         }
-        
+
         viewModel.onCategorySelected = { [weak self] chosenCategory in
             self?.didTapCategory?(chosenCategory)
             self?.navigationController?.popViewController(animated: true)
@@ -119,6 +138,17 @@ final class CategoryViewController: UIViewController {
 
         viewModel.onError = { [weak self] message in
             self?.showErrorAlert(message: message)
+        }
+    }
+
+    private func updateSeparators() {
+        let lastRow = viewModel.categories.count - 1
+        for indexPath in tableView.indexPathsForVisibleRows ?? [] {
+            if let cell = tableView.cellForRow(at: indexPath)
+                as? CategoryTableViewCell
+            {
+                cell.showSeparator(indexPath.row != lastRow)
+            }
         }
     }
 
@@ -133,14 +163,51 @@ final class CategoryViewController: UIViewController {
         present(navController, animated: true)
     }
 
-    private func showErrorAlert(message: String) {
-        let alert = UIAlertController(
-            title: "Ошибка",
-            message: message,
-            preferredStyle: .alert
+    private func presentEditCategoryScreen(for category: String) {
+        let categoryEditorController = CategoryEditorViewController(
+            text: category
         )
-        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        categoryEditorController.didTapReadyButton = { [weak self] newTitle in
+            self?.viewModel.updateCategory(
+                oldTitle: category,
+                newTitle: newTitle
+            )
+        }
+        let navController = UINavigationController(
+            rootViewController: categoryEditorController
+        )
+        present(navController, animated: true)
+    }
+
+    private func presentDeleteConfirmation(for category: String) {
+        let alert = UIAlertController(
+            title: nil,
+            message: "Эта категория точно не нужна?",
+            preferredStyle: .actionSheet
+        )
+        alert.addAction(
+            UIAlertAction(
+                title: "Удалить",
+                style: .destructive,
+                handler: { [weak self] _ in
+                    self?.viewModel.deleteCategory(for: category)
+                }
+            )
+        )
+        alert.addAction(UIAlertAction(title: "Отменить", style: .cancel))
         present(alert, animated: true)
+    }
+
+    private func showErrorAlert(message: String) {
+        DispatchQueue.main.async { [weak self] in
+            let alert = UIAlertController(
+                title: "Ошибка",
+                message: message,
+                preferredStyle: .alert
+            )
+            alert.addAction(UIAlertAction(title: "ОК", style: .default))
+            self?.present(alert, animated: true)
+        }
     }
 
     private func updateUI() {
@@ -179,10 +246,7 @@ final class CategoryViewController: UIViewController {
             ),
         ])
     }
-    
-    private func deleteItem(at indexPath: IndexPath) {
-        tableView.deleteRows(at: [indexPath], with: .automatic)
-    }
+
 }
 
 // MARK: - UITableViewDataSource
@@ -226,48 +290,54 @@ extension CategoryViewController: UITableViewDelegate {
         tableView.deselectRow(at: indexPath, animated: true)
         viewModel.selectCategory(at: indexPath.row)
     }
-    
-    func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
-        let category = viewModel.categories[indexPath.row]
-        
-        return UIContextMenuConfiguration(identifier: indexPath as NSCopying, previewProvider: nil) {[weak self] _ in
-            let edictAction = UIAction(title: "Редактировать") { [weak self] _ in
 
-                let categoryEditorController = CategoryEditorViewController(text: category)
-                categoryEditorController.didTapReadyButton = { [weak self] newTitle in
-                    self?.viewModel.updateCategory(oldTitle: category, newTitle: newTitle)
-                }
-                let navController = UINavigationController(rootViewController: categoryEditorController)
-                self?.present(navController, animated: true)
+    func tableView(
+        _ tableView: UITableView,
+        contextMenuConfigurationForRowAt indexPath: IndexPath,
+        point: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        let category = viewModel.categories[indexPath.row]
+
+        return UIContextMenuConfiguration(
+            identifier: indexPath as NSCopying,
+            previewProvider: nil
+        ) { [weak self] _ in
+            let editAction = UIAction(title: "Редактировать") { [weak self] _ in
+                self?.presentEditCategoryScreen(for: category)
             }
-            
-            let deleteAction = UIAction(title: "Удалить", attributes: .destructive) { [weak self] _ in
-                self?.viewModel.deleteCategory(for: category)
+
+            let deleteAction = UIAction(
+                title: "Удалить",
+                attributes: .destructive
+            ) { [weak self] _ in
+                self?.presentDeleteConfirmation(for: category)
             }
-            
-            return UIMenu(title: "", children: [edictAction, deleteAction])
+
+            return UIMenu(title: "", children: [editAction, deleteAction])
         }
     }
 
 }
 
-// MARK: - Preview
+// MARK: - Previews
 
 #Preview("Categories") {
-    let store = TrackerDataStore(context: CoreDataStack.preview.viewContext)
+    let store = TrackerDataStore.preview
     store.seedMockDataIfNeeded()
-    let categoryViewModel = CategoryViewModel(trackerStore: store, selectedCategory: "Обучение")
+    let categoryViewModel = CategoryViewModel(
+        trackerStore: store,
+        selectedCategory: "Обучение"
+    )
 
     return UINavigationController(
         rootViewController: CategoryViewController(
             viewModel: categoryViewModel,
-            
         )
     )
 }
 
 #Preview("Empty Categories") {
-    let store = TrackerDataStore(context: CoreDataStack.preview.viewContext)
+    let store = TrackerDataStore.preview
     try? store.deleteAllCategories()
     let categoryViewModel = CategoryViewModel(trackerStore: store)
 
