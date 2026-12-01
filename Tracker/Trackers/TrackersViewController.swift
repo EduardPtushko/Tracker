@@ -240,10 +240,29 @@ final class TrackersViewController: UIViewController {
         )
         present(newTrackerViewController, animated: true)
     }
-
-    private func datePickerValueChanged(_ sender: UIDatePicker) {
-        viewModel.updateDate(sender.date)
+    
+    
+    private func presentDeleteConfirmation(for trackerId: UUID) {
+        
+        let alert = UIAlertController(
+            title: nil,
+            message: "Уверены что хотите удалить трекер?",
+            preferredStyle: .actionSheet
+        )
+        
+        alert.addAction(
+            UIAlertAction(
+                title: "Удалить",
+                style: .destructive,
+                handler: { [weak self] _ in
+                    self?.viewModel.deleteTracker(with: trackerId)
+                }
+            )
+        )
+        alert.addAction(UIAlertAction(title: "Отменить", style: .cancel))
+        present(alert, animated: true)
     }
+    
 }
 
 // MARK: - UICollectionViewDataSource
@@ -384,11 +403,11 @@ extension TrackersViewController: UICollectionViewDelegate {
 
         let deleteAction = UIAction(title: "Удалить", attributes: .destructive)
         { [weak self] _ in
-            //TODO: Implement delete logic
+            self?.presentDeleteConfirmation(for: cellViewModel.id)
         }
         
         return UIContextMenuConfiguration(
-            identifier: indexPath as NSCopying,
+            identifier: nil,
             previewProvider: nil
         ) { _ in
             UIMenu(children: [pinAction, editAction, deleteAction])

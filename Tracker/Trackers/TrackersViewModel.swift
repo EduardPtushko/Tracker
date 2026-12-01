@@ -30,7 +30,7 @@ final class TrackersViewModel {
     }
 
     var isSearchActive: Bool {
-        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !searchText.isEmpty
     }
 
     // MARK: - Init
@@ -50,6 +50,14 @@ final class TrackersViewModel {
 
     func viewDidLoad() {
         updateVisibleTrackers()
+    }
+
+    func deleteTracker(with id: UUID) {
+        do {
+            try dataStore.deleteTracker(id: id)
+        } catch {
+            onError?(error.localizedDescription)
+        }
     }
 
     func updateDate(_ date: Date) {
@@ -97,6 +105,14 @@ final class TrackersViewModel {
         guard visibleCategories.indices.contains(section) else { return "" }
         return visibleCategories[section].title
     }
+    
+    func originalCategoryTitle(for trackerId: UUID) -> String? {
+            dataStore.fetchCategories()
+                .first { category in
+                    category.trackers.contains { $0.id == trackerId }
+                }?
+                .title
+        }
 
     func cellViewModel(section: Int, item: Int) -> TrackerCellViewModel? {
         guard
