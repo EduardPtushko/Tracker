@@ -93,12 +93,18 @@ final class TrackerStore: NSObject {
             from: tracker.color
         )
         trackerEntity.schedule = tracker.schedule as NSObject?
+        trackerEntity.isPinned = tracker.isPinned
         trackerEntity.category = category
     }
 
     func deleteTracker(id: UUID) throws {
         let entity = try fetchTrackerEntity(id: id)
         context.delete(entity)
+    }
+    
+    func togglePin(for id: UUID) throws {
+        let entity = try fetchTrackerEntity(id: id)
+        entity.isPinned.toggle()
     }
 }
 

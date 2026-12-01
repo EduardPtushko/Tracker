@@ -68,6 +68,14 @@ final class TrackersViewModel {
         dataStore
     }
 
+    func togglePin(for trackerId: UUID) {
+        do {
+            try dataStore.togglePin(for: trackerId)
+        } catch {
+            onError?(error.localizedDescription)
+        }
+    }
+
     func toggleRecord(for trackerId: UUID) {
         do {
             try dataStore.toggleRecord(for: trackerId, on: currentDate)
@@ -138,7 +146,9 @@ final class TrackersViewModel {
         let weekday = Calendar.current.component(.weekday, from: currentDate)
         guard let weekDay = WeekDay(rawValue: weekday) else { return }
 
-        visibleCategories = allCategories.compactMap({ category in
+        var pinnedTrackers: [Tracker] = []
+
+        let regularCategories = allCategories.compactMap { category in
             let filteredTrackers = category.trackers.filter { tracker in
                 let matchesDate: Bool
 
@@ -159,7 +169,14 @@ final class TrackersViewModel {
                     searchText.isEmpty
                     || tracker.name.lowercased().contains(searchText)
 
-                return matchesDate && matchesSearch
+                guard matchesDate && matchesSearch else { return false }
+
+                if tracker.isPinned {
+                    pinnedTrackers.append(tracker)
+                    return false
+                }
+
+                return true
             }
 
             return filteredTrackers.isEmpty
@@ -168,6 +185,17 @@ final class TrackersViewModel {
                     title: category.title,
                     trackers: filteredTrackers
                 )
-        })
+        }
+
+        if pinnedTrackers.isEmpty {
+            visibleCategories = regularCategories
+        } else {
+            let pinnedCategory = TrackerCategory(
+                title: "Закрепленные",
+                trackers: pinnedTrackers
+            )
+            visibleCategories = [pinnedCategory] + regularCategories
+        }
+
     }
 }

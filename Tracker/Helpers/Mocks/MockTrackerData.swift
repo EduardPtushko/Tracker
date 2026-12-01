@@ -14,7 +14,7 @@ import UIKit
         private static let runTrackerId = UUID()
         private static let swiftTrackerId = UUID()
         private static let bookTrackerId = UUID()
-        
+
         static let defaultCategory = "Важное"
 
         static let tracker = Tracker(
@@ -22,7 +22,24 @@ import UIKit
             name: "Learn iOS Architecture",
             color: .systemBlue,
             emoji: "🚀",
-            schedule: [WeekDay.friday]
+            schedule: [WeekDay.friday],
+            isPinned: false
+        )
+
+        static let pinnedTracker = Tracker(
+            id: swiftTrackerId,
+            name: "Учить Swift",
+            color: UIColor(
+                red: 0.98,
+                green: 0.5,
+                blue: 0.45,
+                alpha: 1.0
+            ),  // #FA8072
+            emoji: "💻",
+            schedule: [
+                .monday, .tuesday, .wednesday, .thursday, .friday,
+            ],
+            isPinned: true
         )
 
         static let categories: [TrackerCategory] = [
@@ -39,7 +56,8 @@ import UIKit
                             alpha: 1.0
                         ),  // #4682B4
                         emoji: "🏃‍♂️",
-                        schedule: [.monday, .wednesday, .friday]
+                        schedule: [.monday, .wednesday, .friday],
+                        isPinned: false
                     ),
                     Tracker(
                         id: waterTrackerId,
@@ -51,7 +69,8 @@ import UIKit
                             alpha: 1.0
                         ),  // #00BFFF
                         emoji: "💧",
-                        schedule: Set(WeekDay.allCases)
+                        schedule: Set(WeekDay.allCases),
+                        isPinned: false
                     ),
                 ]
             ),
@@ -71,7 +90,8 @@ import UIKit
                         emoji: "💻",
                         schedule: [
                             .monday, .tuesday, .wednesday, .thursday, .friday,
-                        ]
+                        ],
+                        isPinned: true
                     ),
                     Tracker(
                         id: bookTrackerId,
@@ -83,7 +103,8 @@ import UIKit
                             alpha: 1.0
                         ),  // #8B4513
                         emoji: "📚",
-                        schedule: Set(WeekDay.allCases)
+                        schedule: Set(WeekDay.allCases),
+                        isPinned: false
                     ),
                 ]
             ),

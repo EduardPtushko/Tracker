@@ -28,6 +28,7 @@ protocol TrackerDataStoreProtocol: AnyObject {
         toCategoryWithTitle categoryTitle: String
     ) throws
     func deleteTracker(id: UUID) throws
+    func togglePin(for id: UUID) throws
 
     func fetchRecords() -> [TrackerRecord]
     func toggleRecord(for trackerId: UUID, on date: Date) throws
@@ -110,6 +111,12 @@ final class TrackerDataStore: TrackerDataStoreProtocol {
     func deleteTracker(id: UUID) throws {
         try performWithRollback {
             try trackerStore.deleteTracker(id: id)
+        }
+    }
+    
+    func togglePin(for id: UUID) throws {
+        try performWithRollback {
+            try trackerStore.togglePin(for: id)
         }
     }
 

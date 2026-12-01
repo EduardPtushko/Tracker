@@ -318,10 +318,16 @@ extension TrackersViewController: UICollectionViewDelegateFlowLayout {
         sizeForItemAt indexPath: IndexPath
     ) -> CGSize {
 
-        let totalHorizontalPadding = Layout.horizontalInset * 2 + Layout.interitemSpacing * (Layout.columnsCount - 1)
-        let availableWidth = collectionView.frame.width - CGFloat(totalHorizontalPadding)
+        let totalHorizontalPadding =
+            Layout.horizontalInset * 2 + Layout.interitemSpacing
+            * (Layout.columnsCount - 1)
+        let availableWidth =
+            collectionView.frame.width - CGFloat(totalHorizontalPadding)
         let cellWidth = availableWidth / Layout.columnsCount
-        return CGSize(width: cellWidth, height: cellWidth * Layout.cellAspectRatio)
+        return CGSize(
+            width: cellWidth,
+            height: cellWidth * Layout.cellAspectRatio
+        )
     }
 
     func collectionView(
@@ -337,7 +343,12 @@ extension TrackersViewController: UICollectionViewDelegateFlowLayout {
         layout collectionViewLayout: UICollectionViewLayout,
         insetForSectionAt section: Int
     ) -> UIEdgeInsets {
-        UIEdgeInsets(top: 0, left: Layout.horizontalInset, bottom: 0, right: Layout.horizontalInset)
+        UIEdgeInsets(
+            top: 0,
+            left: Layout.horizontalInset,
+            bottom: 0,
+            right: Layout.horizontalInset
+        )
     }
 
     func collectionView(
@@ -346,6 +357,63 @@ extension TrackersViewController: UICollectionViewDelegateFlowLayout {
         referenceSizeForHeaderInSection section: Int
     ) -> CGSize {
         CGSize(width: collectionView.frame.width, height: Layout.headerHeight)
+    }
+}
+
+extension TrackersViewController: UICollectionViewDelegate {
+    func collectionView(
+        _ collectionView: UICollectionView,
+        contextMenuConfigurationForItemsAt indexPaths: [IndexPath],
+        point: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        guard let indexPath = indexPaths.first,
+            let cellViewModel = viewModel.cellViewModel(
+                section: indexPath.section,
+                item: indexPath.row
+            )
+        else { return nil }
+        
+        let pinTitle = cellViewModel.isPinned ? "Открепить" : "Закрепить"
+        let pinAction = UIAction(title: pinTitle) { [weak self] _ in
+            self?.viewModel.togglePin(for: cellViewModel.id)
+        }
+
+        let editAction = UIAction(title: "Редактировать") { [weak self] _ in
+            //TODO: Implement edit logic
+        }
+
+        let deleteAction = UIAction(title: "Удалить", attributes: .destructive)
+        { [weak self] _ in
+            //TODO: Implement delete logic
+        }
+        
+        return UIContextMenuConfiguration(
+            identifier: indexPath as NSCopying,
+            previewProvider: nil
+        ) { _ in
+            UIMenu(children: [pinAction, editAction, deleteAction])
+        }
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        contextMenuConfiguration configuration: UIContextMenuConfiguration,
+        highlightPreviewForItemAt indexPath: IndexPath
+    ) -> UITargetedPreview? {
+        guard
+            let cell = collectionView.cellForItem(at: indexPath)
+                as? TrackersCollectionViewCell
+        else {
+            return nil
+        }
+
+        let parameters = UIPreviewParameters()
+        parameters.visiblePath = UIBezierPath(
+            roundedRect: cell.cardView.bounds,
+            cornerRadius: cell.cardView.layer.cornerRadius
+        )
+
+        return UITargetedPreview(view: cell.cardView, parameters: parameters)
     }
 }
 

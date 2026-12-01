@@ -25,5 +25,6 @@ extension Tracker {
         self.color = UIColorMarshalling.color(from: color)
         self.emoji = emoji
         self.schedule = entity.schedule as? Set<WeekDay>
+        self.isPinned = entity.isPinned
     }
 }
