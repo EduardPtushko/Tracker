@@ -66,18 +66,20 @@ final class TrackerTypeSelectionViewController: UIViewController {
 
     private func setupActions() {
         habitButton.addAction(
-            UIAction { [weak self] _ in
-                self?.presentConfigureScreen(type: .habit)
-            },
+            makeAction(for: .habit),
             for: .touchUpInside
         )
 
         irregularEventButton.addAction(
-            UIAction { [weak self] _ in
-                self?.presentConfigureScreen(type: .irregular)
-            },
+            makeAction(for: .irregular),
             for: .touchUpInside
         )
+    }
+
+    private func makeAction(for type: TrackerType) -> UIAction {
+        UIAction { [weak self] _ in
+            self?.presentConfigureScreen(type: type)
+        }
     }
 
     private func setupConstraints() {
@@ -97,7 +99,7 @@ final class TrackerTypeSelectionViewController: UIViewController {
     private func presentConfigureScreen(type: TrackerType) {
         let configureTrackerViewController = ConfigureTrackerViewController(
             dataStore: dataStore,
-            type: type
+            mode: .create(type)
         )
 
         let navigationController = UINavigationController(
@@ -110,7 +112,9 @@ final class TrackerTypeSelectionViewController: UIViewController {
 // MARK: - Preview
 
 #Preview {
-     UINavigationController(
-        rootViewController: TrackerTypeSelectionViewController(dataStore: TrackerDataStore.preview)
+    UINavigationController(
+        rootViewController: TrackerTypeSelectionViewController(
+            dataStore: TrackerDataStore.preview
+        )
     )
 }

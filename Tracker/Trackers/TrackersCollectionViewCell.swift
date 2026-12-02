@@ -146,6 +146,8 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
     override func prepareForReuse() {
         super.prepareForReuse()
         delegate = nil
+        trackerID = nil
+        pinImage.isHidden = true
         titleLabel.text = nil
         emojiLabel.text = nil
         countLabel.text = nil

@@ -106,6 +106,11 @@ final class TrackerCustomizationCollectionView: UICollectionView {
         delegate = self
         dataSource = self
     }
+    
+    func select(emoji: String, color: UIColor) {
+        selectedEmojiIndex = emojis.firstIndex(of: emoji)
+        selectedColorIndex = colors.firstIndex(of: color)
+    }
 
 }
 
@@ -293,6 +298,7 @@ extension TrackerCustomizationCollectionView: UICollectionViewDelegateFlowLayout
 
     ViewPreview {
         let grid = TrackerCustomizationCollectionView()
+        grid.select(emoji: "🙂", color: .selection3)
         return grid
     }
     .frame(height: 660)

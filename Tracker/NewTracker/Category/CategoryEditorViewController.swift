@@ -89,11 +89,11 @@ final class CategoryEditorViewController: UIViewController {
     private func setupView() {
         title = isTextSet ? "Редактирование категории" : "Новая категория"
         view.backgroundColor = .systemBackground
-        readyButton.isEnabled = false
+        readyButton.isEnabled = isTextSet ? true : false
         view.addSubviews([nameInputView, readyButton])
 
         guard let text else { return }
-        nameInputView.setTitle(text)
+        nameInputView.setText(text)
     }
 
     private func setupConstraints() {

@@ -105,14 +105,14 @@ final class TrackersViewModel {
         guard visibleCategories.indices.contains(section) else { return "" }
         return visibleCategories[section].title
     }
-    
+
     func originalCategoryTitle(for trackerId: UUID) -> String? {
-            dataStore.fetchCategories()
-                .first { category in
-                    category.trackers.contains { $0.id == trackerId }
-                }?
-                .title
-        }
+        dataStore.fetchCategories()
+            .first { category in
+                category.trackers.contains { $0.id == trackerId }
+            }?
+            .title
+    }
 
     func cellViewModel(section: Int, item: Int) -> TrackerCellViewModel? {
         guard

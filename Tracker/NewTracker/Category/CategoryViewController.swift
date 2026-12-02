@@ -246,7 +246,6 @@ final class CategoryViewController: UIViewController {
             ),
         ])
     }
-
 }
 
 // MARK: - UITableViewDataSource
@@ -316,7 +315,6 @@ extension CategoryViewController: UITableViewDelegate {
             return UIMenu(title: "", children: [editAction, deleteAction])
         }
     }
-
 }
 
 // MARK: - Previews

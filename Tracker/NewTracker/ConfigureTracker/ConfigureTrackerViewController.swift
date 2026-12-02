@@ -7,17 +7,59 @@
 
 import UIKit
 
+enum ConfigureTrackerMode {
+    case create(TrackerType)
+    case edit(tracker: Tracker, category: String, countOfDays: Int)
+
+    var trackerType: TrackerType {
+        switch self {
+        case .create(let type): type
+        case .edit(let tracker, _, _): tracker.schedule != nil ? .habit : .irregular
+        }
+    }
+
+    var navBarTitle: String {
+        switch self {
+        case .create(let type):
+            type == .habit ? "Новая привычка" : "Новое нерегулярное событие"
+        case .edit:
+            trackerType == .habit ? "Редактирование привычки" : "Редактирование нерегулярного события"
+        }
+    }
+
+    var buttonTitle: String {
+        switch self {
+        case .create: "Создать"
+        case .edit: "Сохранить"
+        }
+    }
+}
+
 final class ConfigureTrackerViewController: UIViewController {
 
     private struct FormState {
+        var id: UUID?
         var name: String = ""
         var schedule: Set<WeekDay> = []
         var category: String?
         var emoji: String?
         var color: UIColor?
+        var isPinned: Bool = false
 
         var trimmedName: String {
             name.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        init(mode: ConfigureTrackerMode) {
+            if case .edit(let tracker, let category, _) = mode {
+                self.id = tracker.id
+                self.isPinned = tracker.isPinned
+                self.name = tracker.name
+                self.schedule = tracker.schedule ?? []
+                self.category = category
+                self.emoji = tracker.emoji
+                self.color = tracker.color
+            }
         }
 
         func isValid(for type: TrackerType) -> Bool {
@@ -27,15 +69,16 @@ final class ConfigureTrackerViewController: UIViewController {
             return hasName && hasBasics && hasValidSchedule
         }
 
-        func makeTracker(for type: TrackerType) -> Tracker? {
+        func buildTracker(for type: TrackerType) -> Tracker? {
             guard isValid(for: type), let color, let emoji else { return nil }
 
             return Tracker(
-                id: UUID(),
+                id: id ?? UUID(),
                 name: trimmedName,
                 color: color,
                 emoji: emoji,
-                schedule: type == .habit ? schedule : nil
+                schedule: type == .habit ? schedule : nil,
+                isPinned: isPinned
             )
         }
     }
@@ -53,9 +96,12 @@ final class ConfigureTrackerViewController: UIViewController {
     // MARK: - Private Properties
 
     private let dataStore: any TrackerDataStoreProtocol
-    private let type: TrackerType
+    private let mode: ConfigureTrackerMode
+    private var type: TrackerType {
+        mode.trackerType
+    }
 
-    private var formState = FormState() {
+    private var formState: FormState {
         didSet {
             createButton.isEnabled = formState.isValid(for: type)
         }
@@ -63,12 +109,21 @@ final class ConfigureTrackerViewController: UIViewController {
 
     // MARK: - UI Elements
 
+    private lazy var countDaysLabel: UILabel = {
+        let label = UILabel()
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.font = UIFont.systemFont(ofSize: 32, weight: .bold)
+        label.textAlignment = .center
+        label.isHidden = true
+        return label
+    }()
+
     private let trackersCollectionView = TrackerCustomizationCollectionView()
     private let nameInputView = TrackerNameInputView()
     private lazy var optionsCardView = TrackerOptionsCardView(type: type)
 
-    private let createButton = CreateTrackerButton(
-        title: "Создать",
+    private lazy var createButton = CreateTrackerButton(
+        title: mode.buttonTitle,
         style: .primary
     )
     private let cancelButton = CreateTrackerButton(
@@ -86,6 +141,7 @@ final class ConfigureTrackerViewController: UIViewController {
 
     private lazy var contentStack: UIStackView = {
         let stack = UIStackView(arrangedSubviews: [
+            countDaysLabel,
             nameInputView, optionsCardView, trackersCollectionView,
         ])
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -112,9 +168,10 @@ final class ConfigureTrackerViewController: UIViewController {
 
     // MARK: - Init
 
-    init(dataStore: any TrackerDataStoreProtocol, type: TrackerType) {
+    init(dataStore: any TrackerDataStoreProtocol, mode: ConfigureTrackerMode) {
         self.dataStore = dataStore
-        self.type = type
+        self.mode = mode
+        self.formState = FormState(mode: mode)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -135,14 +192,27 @@ final class ConfigureTrackerViewController: UIViewController {
     // MARK: - Private Methods
 
     private func setupView() {
-        title = type == .habit ? "Новая привычка" : "Новое нерегулярное событие"
-        view.backgroundColor = .systemBackground
-        createButton.isEnabled = false
-
+        title = mode.navBarTitle
+        view.backgroundColor = .trackerWhite
         view.addSubview(scrollView)
         view.addSubview(buttonsStack)
         scrollView.addSubview(contentStack)
         trackersCollectionView.trackerDelegate = self
+        contentStack.setCustomSpacing(16, after: countDaysLabel)
+        contentStack.setCustomSpacing(8, after: optionsCardView)
+
+        if case .edit(let tracker, let category, let countOfDays) = mode {
+            updateScheduleRowSubtitle()
+            countDaysLabel.isHidden = false
+            countDaysLabel.text = "\(countOfDays)"
+            nameInputView.setText(tracker.name)
+            optionsCardView.setCategorySubtitle(category)
+            trackersCollectionView.select(
+                emoji: tracker.emoji,
+                color: tracker.color
+            )
+        }
+        createButton.isEnabled = formState.isValid(for: type)
     }
 
     private func setupConstraints() {
@@ -206,7 +276,7 @@ final class ConfigureTrackerViewController: UIViewController {
 
         createButton.addAction(
             UIAction { [weak self] _ in
-                self?.didTapCreateButton()
+                self?.didTapSubmitButton()
             },
             for: .touchUpInside
         )
@@ -221,26 +291,25 @@ final class ConfigureTrackerViewController: UIViewController {
 
     private func updateScheduleRowSubtitle() {
         guard type == .habit else { return }
-
-        if formState.schedule.count == WeekDay.allCases.count {
-            optionsCardView.setScheduleSubtitle("Каждый день")
-        } else if !formState.schedule.isEmpty {
-            let sortedDays = formState.schedule.sorted {
-                $0.rawValue < $1.rawValue
-            }
-            let daysText = sortedDays.map { $0.shortName }.joined(
-                separator: ", "
-            )
-            optionsCardView.setScheduleSubtitle(daysText)
-        } else {
-            optionsCardView.setScheduleSubtitle(nil)
+        
+        let subtitle: String? = switch formState.schedule.count {
+        case 0: nil
+        case WeekDay.allCases.count: "Каждый день"
+        default:
+            formState.schedule
+                .sorted { $0.rawValue < $1.rawValue }
+                .map(\.shortName)
+                .joined(separator: ", ")
         }
+        optionsCardView.setScheduleSubtitle(subtitle)
     }
 
     // MARK: - Actions
 
     private func didTapSchedule() {
-        let scheduleViewController = ScheduleViewController(scheduledDays: formState.schedule)
+        let scheduleViewController = ScheduleViewController(
+            scheduledDays: formState.schedule
+        )
         scheduleViewController.delegate = self
         navigationController?.pushViewController(
             scheduleViewController,
@@ -249,25 +318,44 @@ final class ConfigureTrackerViewController: UIViewController {
     }
 
     private func didTapCategory() {
-        let viewModel = CategoryViewModel(trackerStore: dataStore, selectedCategory: formState.category)
-        let categoryViewController = CategoryViewController(viewModel: viewModel)
+        let viewModel = CategoryViewModel(
+            trackerStore: dataStore,
+            selectedCategory: formState.category
+        )
+        let categoryViewController = CategoryViewController(
+            viewModel: viewModel
+        )
         categoryViewController.didTapCategory = { [weak self] category in
             self?.formState.category = category
             self?.optionsCardView.setCategorySubtitle(category)
         }
-        navigationController?.pushViewController(categoryViewController, animated: true)
+        navigationController?.pushViewController(
+            categoryViewController,
+            animated: true
+        )
     }
 
-    private func didTapCreateButton() {
+    private func didTapSubmitButton() {
+
         guard let categoryTitle = formState.category,
-            let newTracker = formState.makeTracker(for: type)
+            let tracker = formState.buildTracker(for: type)
         else { return }
 
         do {
-            try dataStore.addTracker(newTracker, toCategoryWithTitle: categoryTitle)
-            view.window?.rootViewController?.dismiss(
-                animated: true
-            )
+            switch mode {
+            case .create:
+                try dataStore.addTracker(
+                    tracker,
+                    toCategoryWithTitle: categoryTitle
+                )
+                view.window?.rootViewController?.dismiss(
+                    animated: true
+                )
+            case .edit:
+                try dataStore.updateTracker(tracker, inCategoryWithTitle: categoryTitle)
+                dismiss(animated: true)
+            }
+           
         } catch {
             assertionFailure("Failed to save tracker: \(error)")
         }
@@ -309,18 +397,39 @@ extension ConfigureTrackerViewController:
 
 // MARK: - Preview
 
-#Preview("Habit") {
+#Preview("Create Habit") {
     let store = TrackerDataStore(context: CoreDataStack.preview.viewContext)
     return UINavigationController(
         rootViewController:
-            ConfigureTrackerViewController(dataStore: store, type: .habit)
+            ConfigureTrackerViewController(
+                dataStore: store,
+                mode: .create(.habit)
+            )
     )
 }
 
-#Preview("Irregular") {
+#Preview("Create Irregular Event") {
     let store = TrackerDataStore(context: CoreDataStack.preview.viewContext)
     return UINavigationController(
         rootViewController:
-            ConfigureTrackerViewController(dataStore: store, type: .irregular)
+            ConfigureTrackerViewController(
+                dataStore: store,
+                mode: .create(.irregular)
+            )
+    )
+}
+
+#Preview("Edit Mode") {
+    let store = TrackerDataStore(context: CoreDataStack.preview.viewContext)
+    return UINavigationController(
+        rootViewController:
+            ConfigureTrackerViewController(
+                dataStore: store,
+                mode: .edit(
+                    tracker: MockTrackerData.pinnedTracker,
+                    category: MockTrackerData.defaultCategory,
+                    countOfDays: 2
+                )
+            )
     )
 }

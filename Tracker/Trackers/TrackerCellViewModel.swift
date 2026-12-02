@@ -12,8 +12,9 @@ struct TrackerCellViewModel {
     let title: String
     let emoji: String
     let color: UIColor
+    let schedule: Set<WeekDay>?
     let isPinned: Bool
-    let completedDaysText: String
+    let completedDays: Int
     let isCompleted: Bool
     let isCompletionEnabled: Bool
 
@@ -27,10 +28,15 @@ struct TrackerCellViewModel {
         self.title = tracker.name
         self.emoji = tracker.emoji
         self.color = tracker.color
+        self.schedule = tracker.schedule
         self.isPinned = tracker.isPinned
-        self.completedDaysText = Self.formatDaysString(for: completedDays)
+        self.completedDays = completedDays
         self.isCompleted = isCompleted
         self.isCompletionEnabled = isCompletionEnabled
+    }
+    
+    var completedDaysText: String {
+        Self.formatDaysString(for: completedDays)
     }
 
     private static func formatDaysString(for days: Int) -> String {

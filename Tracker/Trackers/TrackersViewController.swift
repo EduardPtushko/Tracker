@@ -398,7 +398,14 @@ extension TrackersViewController: UICollectionViewDelegate {
         }
 
         let editAction = UIAction(title: "Редактировать") { [weak self] _ in
-            //TODO: Implement edit logic
+            guard let self,
+                  let realCategory = self.viewModel.originalCategoryTitle(for: cellViewModel.id)
+            else { return }
+            
+            let tracker = Tracker(id: cellViewModel.id, name: cellViewModel.title, color: cellViewModel.color, emoji: cellViewModel.emoji, schedule: cellViewModel.schedule, isPinned: cellViewModel.isPinned)
+            
+            let navController = UINavigationController(rootViewController: ConfigureTrackerViewController(dataStore: self.viewModel.makeTrackerCreationDataStore(), mode: .edit(tracker: tracker, category: realCategory, countOfDays: cellViewModel.completedDays)))
+            self.present(navController,  animated: true)
         }
 
         let deleteAction = UIAction(title: "Удалить", attributes: .destructive)
