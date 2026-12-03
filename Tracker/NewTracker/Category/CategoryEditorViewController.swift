@@ -1,5 +1,5 @@
 //
-//  NewCategoryViewController.swift
+//  CategoryEditorViewController.swift
 //  Tracker
 //
 //  Created by Eduard Ptushko on 26.11.2026.
@@ -18,25 +18,31 @@ final class CategoryEditorViewController: UIViewController {
 
     // MARK: - Callbacks
 
-    var didTapReadyButton: ((String) -> Void)?
+    var didTapReadyButton: ((String) throws -> Void)?
 
     // MARK: - UI Elements
 
     private lazy var nameInputView = TrackerNameInputView(
-        placeholder: isTextSet
-            ? "Редактировать категории" : "Введите название категории"
+        placeholder: isEditingMode
+            ? "Редактирование категории" : "Введите название категории"
     )
     private let readyButton = TrackerButton(title: "Готово")
 
     // MARK: - Properties
 
-    private var text: String?
-    private var isTextSet: Bool { text != nil }
+    private var initialText: String?
+    private var currentText: String
+    private var isEditingMode: Bool { initialText != nil }
+
+    private var trimmedText: String {
+        currentText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     // MARK: - Init
 
     init(text: String? = nil) {
-        self.text = text
+        self.initialText = text
+        self.currentText = text ?? ""
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -59,22 +65,39 @@ final class CategoryEditorViewController: UIViewController {
 
     private func setupBindings() {
         nameInputView.onTextChanged = { [weak self] text in
-            self?.text = text
-            if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                self?.readyButton.isEnabled = true
-            } else {
-                self?.readyButton.isEnabled = false
-            }
+            guard let self else { return }
+            self.currentText = text
+            self.readyButton.isEnabled = !self.trimmedText.isEmpty
         }
 
         readyButton.addAction(
             UIAction { [weak self] _ in
-                guard let self, let text else { return }
-                self.didTapReadyButton?(text)
-                self.dismiss(animated: true)
+                guard let self, let save = self.didTapReadyButton else {
+                    return
+                }
+                let text = self.trimmedText
+                guard !text.isEmpty else { return }
+
+                do {
+                    try save(text)
+                    self.dismiss(animated: true)
+                } catch {
+                    self.showSaveError(error)
+                }
             },
             for: .touchUpInside
         )
+    }
+
+    private func showSaveError(_ error: Error) {
+        let alert = UIAlertController(
+            title: "Ошибка",
+            message: error.localizedDescription,
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        present(alert, animated: true)
+
     }
 
     private func setupKeyboardDismissal() {
@@ -87,13 +110,13 @@ final class CategoryEditorViewController: UIViewController {
     }
 
     private func setupView() {
-        title = isTextSet ? "Редактирование категории" : "Новая категория"
+        title = isEditingMode ? "Редактирование категории" : "Новая категория"
         view.backgroundColor = .systemBackground
-        readyButton.isEnabled = isTextSet ? true : false
+        readyButton.isEnabled = !trimmedText.isEmpty
         view.addSubviews([nameInputView, readyButton])
 
-        guard let text else { return }
-        nameInputView.setText(text)
+        guard let initialText else { return }
+        nameInputView.setText(initialText)
     }
 
     private func setupConstraints() {

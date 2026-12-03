@@ -23,7 +23,7 @@ final class CategoryViewController: UIViewController {
 
     // MARK: - Private Properties
 
-    private var viewModel: CategoryViewModel
+    private let viewModel: CategoryViewModel
     private let emptyStateView = EmptyStateView()
     private let addCategoryButton = TrackerButton(title: "Добавить категорию")
 
@@ -94,7 +94,7 @@ final class CategoryViewController: UIViewController {
     private func setupBinding() {
         addCategoryButton.addAction(
             UIAction { [weak self] _ in
-                self?.presentNewCategoryScreen()
+                self?.presentCategoryEditor()
             },
             for: .touchUpInside
         )
@@ -116,7 +116,6 @@ final class CategoryViewController: UIViewController {
                     )
                     self.updateSeparators()
                 }
-
             case .insert(let row):
                 if count == 1 {
                     self.tableView.reloadData()
@@ -128,6 +127,7 @@ final class CategoryViewController: UIViewController {
                     self.updateSeparators()
                 }
             }
+
             self.updateUI()
         }
 
@@ -152,31 +152,25 @@ final class CategoryViewController: UIViewController {
         }
     }
 
-    private func presentNewCategoryScreen() {
-        let newCategoryViewController = CategoryEditorViewController()
-        newCategoryViewController.didTapReadyButton = { [weak self] text in
-            self?.viewModel.addCategory(for: text)
+    private func presentCategoryEditor(editing category: String? = nil) {
+        let editorViewController = CategoryEditorViewController(text: category)
+        editorViewController.didTapReadyButton = { [weak self] title in
+            if let category {
+                try self?.viewModel.updateCategory(
+                    oldTitle: category,
+                    newTitle: title
+                )
+            } else {
+                try self?.viewModel.addCategory(for: title)
+            }
         }
-        let navController = UINavigationController(
-            rootViewController: newCategoryViewController
-        )
-        present(navController, animated: true)
-    }
 
-    private func presentEditCategoryScreen(for category: String) {
-        let categoryEditorController = CategoryEditorViewController(
-            text: category
+        present(
+            UINavigationController(
+                rootViewController: editorViewController
+            ),
+            animated: true
         )
-        categoryEditorController.didTapReadyButton = { [weak self] newTitle in
-            self?.viewModel.updateCategory(
-                oldTitle: category,
-                newTitle: newTitle
-            )
-        }
-        let navController = UINavigationController(
-            rootViewController: categoryEditorController
-        )
-        present(navController, animated: true)
     }
 
     private func presentDeleteConfirmation(for category: String) {
@@ -302,7 +296,7 @@ extension CategoryViewController: UITableViewDelegate {
             previewProvider: nil
         ) { [weak self] _ in
             let editAction = UIAction(title: "Редактировать") { [weak self] _ in
-                self?.presentEditCategoryScreen(for: category)
+                self?.presentCategoryEditor(editing: category)
             }
 
             let deleteAction = UIAction(

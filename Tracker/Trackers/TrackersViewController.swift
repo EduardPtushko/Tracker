@@ -240,16 +240,15 @@ final class TrackersViewController: UIViewController {
         )
         present(newTrackerViewController, animated: true)
     }
-    
-    
+
     private func presentDeleteConfirmation(for trackerId: UUID) {
-        
+
         let alert = UIAlertController(
             title: nil,
             message: "Уверены что хотите удалить трекер?",
             preferredStyle: .actionSheet
         )
-        
+
         alert.addAction(
             UIAlertAction(
                 title: "Удалить",
@@ -262,7 +261,7 @@ final class TrackersViewController: UIViewController {
         alert.addAction(UIAlertAction(title: "Отменить", style: .cancel))
         present(alert, animated: true)
     }
-    
+
 }
 
 // MARK: - UICollectionViewDataSource
@@ -379,6 +378,8 @@ extension TrackersViewController: UICollectionViewDelegateFlowLayout {
     }
 }
 
+// MARK: - UICollectionViewDelegate
+
 extension TrackersViewController: UICollectionViewDelegate {
     func collectionView(
         _ collectionView: UICollectionView,
@@ -391,7 +392,7 @@ extension TrackersViewController: UICollectionViewDelegate {
                 item: indexPath.row
             )
         else { return nil }
-        
+
         let pinTitle = cellViewModel.isPinned ? "Открепить" : "Закрепить"
         let pinAction = UIAction(title: pinTitle) { [weak self] _ in
             self?.viewModel.togglePin(for: cellViewModel.id)
@@ -399,20 +400,29 @@ extension TrackersViewController: UICollectionViewDelegate {
 
         let editAction = UIAction(title: "Редактировать") { [weak self] _ in
             guard let self,
-                  let realCategory = self.viewModel.originalCategoryTitle(for: cellViewModel.id)
+                let edit = self.viewModel.trackerForEditing(
+                    id: cellViewModel.id
+                )
             else { return }
-            
-            let tracker = Tracker(id: cellViewModel.id, name: cellViewModel.title, color: cellViewModel.color, emoji: cellViewModel.emoji, schedule: cellViewModel.schedule, isPinned: cellViewModel.isPinned)
-            
-            let navController = UINavigationController(rootViewController: ConfigureTrackerViewController(dataStore: self.viewModel.makeTrackerCreationDataStore(), mode: .edit(tracker: tracker, category: realCategory, countOfDays: cellViewModel.completedDays)))
-            self.present(navController,  animated: true)
+
+            let navController = UINavigationController(
+                rootViewController: ConfigureTrackerViewController(
+                    dataStore: self.viewModel.makeTrackerCreationDataStore(),
+                    mode: .edit(
+                        tracker: edit.tracker,
+                        category: edit.category,
+                        countOfDays: edit.completedDaysCount
+                    )
+                )
+            )
+            self.present(navController, animated: true)
         }
 
         let deleteAction = UIAction(title: "Удалить", attributes: .destructive)
         { [weak self] _ in
             self?.presentDeleteConfirmation(for: cellViewModel.id)
         }
-        
+
         return UIContextMenuConfiguration(
             identifier: nil,
             previewProvider: nil

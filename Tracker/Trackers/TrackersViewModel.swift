@@ -106,12 +106,14 @@ final class TrackersViewModel {
         return visibleCategories[section].title
     }
 
-    func originalCategoryTitle(for trackerId: UUID) -> String? {
-        dataStore.fetchCategories()
-            .first { category in
-                category.trackers.contains { $0.id == trackerId }
-            }?
-            .title
+    func trackerForEditing(id: UUID) -> (tracker: Tracker, category: String, completedDaysCount: Int)? {
+        for category in dataStore.fetchCategories() {
+            if let tracker = category.trackers.first(where: { $0.id == id }) {
+                let days = dataStore.completedDaysCount(for: id)
+                return (tracker: tracker, category: category.title, completedDaysCount: days)
+            }
+        }
+        return nil
     }
 
     func cellViewModel(section: Int, item: Int) -> TrackerCellViewModel? {
@@ -148,7 +150,7 @@ final class TrackersViewModel {
     private func observeTracker() {
         storeObserver = NotificationCenter.default.addObserver(
             forName: .trackerDataStoreDidUpdate,
-            object: nil,
+            object: dataStore,
             queue: .main,
             using: { [weak self] _ in
                 guard let self else { return }

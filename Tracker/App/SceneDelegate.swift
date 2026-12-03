@@ -9,6 +9,10 @@ import UIKit
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
+    private enum Keys {
+        static let hasSeenOnboarding = "hasSeenOnboarding"
+    }
+
     var window: UIWindow?
 
     func scene(
@@ -18,37 +22,36 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     ) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
+        window.rootViewController = makeInitialViewController()
+        window.makeKeyAndVisible()
         self.window = window
+    }
 
-        let onboardingLabel = "hasSeenOnboarding"
-        let hasSeenOnboarding = UserDefaults.standard.bool(
-            forKey: onboardingLabel
-        )
-        if hasSeenOnboarding {
-            window.rootViewController = TabBarController()
-        } else {
-            let onboardingVC = OnboardingViewController()
-            onboardingVC.onFinish = { [weak self] in
-                UserDefaults.standard.set(true, forKey: onboardingLabel)
+    private func makeInitialViewController() -> UIViewController {
 
-                self?.goToMainScreen()
-            }
-            window.rootViewController = onboardingVC
+        if UserDefaults.standard.bool(
+            forKey: Keys.hasSeenOnboarding
+        ) {
+            return TabBarController()
         }
 
-        window.makeKeyAndVisible()
+        let onboardingVC = OnboardingViewController()
+        onboardingVC.onFinish = { [weak self] in
+            UserDefaults.standard.set(true, forKey: Keys.hasSeenOnboarding)
+            self?.goToMainScreen()
+        }
+        return onboardingVC
     }
 
     private func goToMainScreen() {
         guard let window else { return }
-        let tabBarController = TabBarController()
 
         UIView.transition(
             with: window,
             duration: 0.3,
             options: .transitionCrossDissolve,
             animations: {
-                window.rootViewController = tabBarController
+                window.rootViewController = TabBarController()
             }
         )
     }
