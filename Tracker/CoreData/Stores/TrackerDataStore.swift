@@ -8,16 +8,19 @@
 import CoreData
 import Foundation
 
-protocol TrackerDataStoreDelegate: AnyObject {
-    func trackerDataStoreDidUpdate()
+extension Notification.Name {
+    static let trackerDataStoreDidUpdate = Notification.Name(
+        "trackerDataStoreDidUpdate"
+    )
 }
 
 protocol TrackerDataStoreProtocol: AnyObject {
-    var delegate: TrackerDataStoreDelegate? { get set }
 
     func fetchCategories() -> [TrackerCategory]
     func addCategory(title: String) throws
     func deleteCategory(title: String) throws
+    func deleteAllCategories() throws
+    func updateCategory(oldTitle: String, newTitle: String) throws
 
     func fetchTrackers() -> [Tracker]
     func addTracker(
@@ -25,6 +28,11 @@ protocol TrackerDataStoreProtocol: AnyObject {
         toCategoryWithTitle categoryTitle: String
     ) throws
     func deleteTracker(id: UUID) throws
+    func togglePin(for id: UUID) throws
+    func updateTracker(
+        _ tracker: Tracker,
+        inCategoryWithTitle categoryTitle: String
+    ) throws
 
     func fetchRecords() -> [TrackerRecord]
     func toggleRecord(for trackerId: UUID, on date: Date) throws
@@ -34,15 +42,15 @@ protocol TrackerDataStoreProtocol: AnyObject {
 
 final class TrackerDataStore: TrackerDataStoreProtocol {
 
-    var delegate: (any TrackerDataStoreDelegate)?
-
     private let context: NSManagedObjectContext
     private let categoryStore: TrackerCategoryStore
     private let trackerStore: TrackerStore
     private let recordStore: TrackerRecordStore
 
-    init(context: NSManagedObjectContext = CoreDataStack.shared.viewContext) {
+    private var isPerformingBatchUpdate = false
+    private var hasPendingUpdateNotification = false
 
+    init(context: NSManagedObjectContext = CoreDataStack.shared.viewContext) {
         self.context = context
         self.categoryStore = TrackerCategoryStore(context: context)
         self.trackerStore = TrackerStore(context: context)
@@ -52,6 +60,8 @@ final class TrackerDataStore: TrackerDataStoreProtocol {
         self.trackerStore.delegate = self
         self.recordStore.delegate = self
     }
+
+    // MARK: - Categories
 
     func fetchCategories() -> [TrackerCategory] {
         categoryStore.fetchCategories()
@@ -63,11 +73,28 @@ final class TrackerDataStore: TrackerDataStoreProtocol {
         }
     }
 
+    func updateCategory(oldTitle: String, newTitle: String) throws {
+        try performWithRollback {
+            try categoryStore.updateCategory(
+                oldTitle: oldTitle,
+                newTitle: newTitle
+            )
+        }
+    }
+
+    func deleteAllCategories() throws {
+        try performWithRollback {
+            try categoryStore.deleteAll()
+        }
+    }
+
     func deleteCategory(title: String) throws {
         try performWithRollback {
             try categoryStore.deleteCategory(title: title)
         }
     }
+
+    // MARK: - Trackers
 
     func fetchTrackers() -> [Tracker] {
         trackerStore.fetchTrackers()
@@ -78,18 +105,9 @@ final class TrackerDataStore: TrackerDataStoreProtocol {
         toCategoryWithTitle categoryTitle: String
     ) throws {
         try performWithRollback {
-            let categoryEntity: TrackerCategoryEntity
-            if let existing = try? categoryStore.fetchCategoryEntity(
+            let categoryEntity = try fetchOrCreateCategoryEntity(
                 title: categoryTitle
-            ) {
-                categoryEntity = existing
-            } else {
-                try categoryStore.addCategory(title: categoryTitle)
-                categoryEntity = try categoryStore.fetchCategoryEntity(
-                    title: categoryTitle
-                )
-            }
-
+            )
             try trackerStore.addTracker(tracker, category: categoryEntity)
         }
     }
@@ -100,6 +118,29 @@ final class TrackerDataStore: TrackerDataStoreProtocol {
         }
     }
 
+    func togglePin(for id: UUID) throws {
+        try performWithRollback {
+            try trackerStore.togglePin(for: id)
+        }
+    }
+
+    func updateTracker(
+        _ tracker: Tracker,
+        inCategoryWithTitle categoryTitle: String
+    ) throws {
+        try performWithRollback {
+            let categoryEntity = try fetchOrCreateCategoryEntity(
+                title: categoryTitle
+            )
+            try trackerStore.updateTracker(
+                with: tracker,
+                category: categoryEntity
+            )
+        }
+    }
+
+    // MARK: - Records
+
     func fetchRecords() -> [TrackerRecord] {
         recordStore.fetchRecords()
     }
@@ -108,7 +149,7 @@ final class TrackerDataStore: TrackerDataStoreProtocol {
         try performWithRollback {
             let record = TrackerRecord(id: trackerId, date: date)
 
-            if isTrackerCompleted(id: trackerId, on: date) {
+            if recordStore.isRecordExists(id: trackerId, on: date) {
                 try recordStore.deleteRecord(record)
             } else {
                 let trackerEntity = try trackerStore.fetchTrackerEntity(
@@ -120,67 +161,127 @@ final class TrackerDataStore: TrackerDataStoreProtocol {
     }
 
     func isTrackerCompleted(id: UUID, on date: Date) -> Bool {
-        let normalisedDate = Calendar.current.startOfDay(for: date)
-        return recordStore.fetchRecordEntity(
-            id: id,
-            normalisedDate: normalisedDate
-        ) != nil
+        recordStore.isRecordExists(id: id, on: date)
+    }
+    func completedDaysCount(for trackerId: UUID) -> Int {
+        recordStore.completedDaysCount(for: trackerId)
+    }
+
+    // MARK: - Private Helpers
+
+    private func fetchOrCreateCategoryEntity(title: String) throws
+        -> TrackerCategoryEntity
+    {
+        do {
+            return try categoryStore.fetchCategoryEntity(title: title)
+        } catch {
+            try categoryStore.addCategory(title: title)
+            return try categoryStore.fetchCategoryEntity(title: title)
+        }
     }
 
     private func performWithRollback(_ operation: () throws -> Void) throws {
+        isPerformingBatchUpdate = true
+        hasPendingUpdateNotification = false
+
+        defer {
+            isPerformingBatchUpdate = false
+            if hasPendingUpdateNotification {
+                hasPendingUpdateNotification = false
+                notifyDidUpdate()
+            }
+        }
+
         do {
             try operation()
             if context.hasChanges {
                 try context.save()
             }
         } catch {
+            hasPendingUpdateNotification = false
             context.rollback()
             throw error
         }
     }
 
-    func completedDaysCount(for trackerId: UUID) -> Int {
-        recordStore.completedDaysCount(for: trackerId)
+    private func notifyDidUpdate() {
+        if isPerformingBatchUpdate {
+            hasPendingUpdateNotification = true
+            return
+        }
+
+        NotificationCenter.default
+            .post(
+                name: .trackerDataStoreDidUpdate,
+                object: self
+            )
     }
 }
 
+// MARK: - Internal Store Delegates
+
 extension TrackerDataStore: TrackerCategoryStoreDelegate {
     func trackerCategoryStoreDidUpdate() {
-        delegate?.trackerDataStoreDidUpdate()
+        notifyDidUpdate()
     }
 }
 
 extension TrackerDataStore: TrackerStoreDelegate {
-    func trackersStoreDidUpdate() {
-        delegate?.trackerDataStoreDidUpdate()
+    func trackerStoreDidUpdate() {
+        notifyDidUpdate()
     }
 }
 
 extension TrackerDataStore: TrackerRecordStoreDelegate {
     func trackerRecordStoreDidUpdate() {
-        delegate?.trackerDataStoreDidUpdate()
+        notifyDidUpdate()
     }
 }
 
 #if DEBUG
     extension TrackerDataStore {
+        static var preview: TrackerDataStore {
+            TrackerDataStore(context: CoreDataStack.preview.viewContext)
+        }
+
+        static var emptyPreview: TrackerDataStore {
+            TrackerDataStore(context: CoreDataStack(inMemory: true).viewContext)
+        }
+
         func seedMockDataIfNeeded() {
             guard fetchCategories().isEmpty else { return }
 
             do {
-                for category in MockTrackerData.categories {
-                    try addCategory(title: category.title)
-                    for tracker in category.trackers {
-                        try addTracker(
-                            tracker,
-                            toCategoryWithTitle: category.title
-                        )
-                    }
-                }
+                try performWithRollback {
+                    for category in MockTrackerData.categories {
+                        try categoryStore.addCategory(title: category.title)
+                        let categoryEntity =
+                            try categoryStore.fetchCategoryEntity(
+                                title: category.title
+                            )
 
-                for record in MockTrackerData.completedTrackers {
-                    if !isTrackerCompleted(id: record.id, on: record.date) {
-                        try toggleRecord(for: record.id, on: record.date)
+                        for tracker in category.trackers {
+                            try trackerStore.addTracker(
+                                tracker,
+                                category: categoryEntity
+                            )
+                        }
+                    }
+
+                    for record in MockTrackerData.completedTrackers {
+                        if !recordStore.isRecordExists(
+                            id: record.id,
+                            on: record.date
+                        ) {
+                            let trackerEntity =
+                                try trackerStore.fetchTrackerEntity(
+                                    id: record.id
+                                )
+                            try recordStore.addRecord(
+                                record,
+                                for: trackerEntity
+                            )
+                        }
                     }
                 }
             } catch {

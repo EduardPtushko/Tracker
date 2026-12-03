@@ -11,10 +11,10 @@ final class CoreDataStack {
 
     static let shared = CoreDataStack()
     let persistentContainer: NSPersistentContainer
-    
+
     private static let registerTransformers: Void = {
-            WeekDaysValueTransformer.register()
-        }()
+        WeekDaysValueTransformer.register()
+    }()
 
     var viewContext: NSManagedObjectContext {
         persistentContainer.viewContext
@@ -64,12 +64,12 @@ final class CoreDataStack {
 }
 
 #if DEBUG
-extension CoreDataStack {
-    static let preview: CoreDataStack = {
-        let stack = CoreDataStack(inMemory: true)
-        let store = TrackerDataStore(context: stack.viewContext)
-        store.seedMockDataIfNeeded()
-        return stack
-    }()
-}
+    extension CoreDataStack {
+        static let preview: CoreDataStack = {
+            let stack = CoreDataStack(inMemory: true)
+            let store = TrackerDataStore(context: stack.viewContext)
+            store.seedMockDataIfNeeded()
+            return stack
+        }()
+    }
 #endif

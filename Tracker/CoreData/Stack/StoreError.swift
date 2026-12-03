@@ -12,4 +12,5 @@ enum StoreError: Error {
     case invalidData
     case duplicateRecord
     case duplicateCategory
+    case duplicateTracker
 }

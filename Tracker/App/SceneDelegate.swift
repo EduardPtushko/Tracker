@@ -7,7 +7,7 @@
 
 import UIKit
 
-class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     var window: UIWindow?
 
@@ -16,22 +16,40 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         willConnectTo session: UISceneSession,
         options connectionOptions: UIScene.ConnectionOptions
     ) {
-        guard let windowScene = (scene as? UIWindowScene) else { return }
-        window = UIWindow(windowScene: windowScene)
+        guard let windowScene = scene as? UIWindowScene else { return }
+        let window = UIWindow(windowScene: windowScene)
+        self.window = window
 
-        let rootViewController = TabBarController()
-        window?.rootViewController = rootViewController
-        window?.makeKeyAndVisible()
+        let onboardingLabel = "hasSeenOnboarding"
+        let hasSeenOnboarding = UserDefaults.standard.bool(
+            forKey: onboardingLabel
+        )
+        if hasSeenOnboarding {
+            window.rootViewController = TabBarController()
+        } else {
+            let onboardingVC = OnboardingViewController()
+            onboardingVC.onFinish = { [weak self] in
+                UserDefaults.standard.set(true, forKey: onboardingLabel)
+
+                self?.goToMainScreen()
+            }
+            window.rootViewController = onboardingVC
+        }
+
+        window.makeKeyAndVisible()
     }
 
-    func sceneDidDisconnect(_ scene: UIScene) {}
+    private func goToMainScreen() {
+        guard let window else { return }
+        let tabBarController = TabBarController()
 
-    func sceneDidBecomeActive(_ scene: UIScene) {}
-
-    func sceneWillResignActive(_ scene: UIScene) {}
-
-    func sceneWillEnterForeground(_ scene: UIScene) {}
-
-    func sceneDidEnterBackground(_ scene: UIScene) {}
-
+        UIView.transition(
+            with: window,
+            duration: 0.3,
+            options: .transitionCrossDissolve,
+            animations: {
+                window.rootViewController = tabBarController
+            }
+        )
+    }
 }

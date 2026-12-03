@@ -42,8 +42,9 @@ final class TrackerTypeSelectionViewController: UIViewController {
         super.init(nibName: nil, bundle: nil)
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        nil
     }
 
     // MARK: - Lifecycle
@@ -65,18 +66,20 @@ final class TrackerTypeSelectionViewController: UIViewController {
 
     private func setupActions() {
         habitButton.addAction(
-            UIAction { [weak self] _ in
-                self?.presentConfigureScreen(type: .habit)
-            },
+            makeAction(for: .habit),
             for: .touchUpInside
         )
 
         irregularEventButton.addAction(
-            UIAction { [weak self] _ in
-                self?.presentConfigureScreen(type: .irregular)
-            },
+            makeAction(for: .irregular),
             for: .touchUpInside
         )
+    }
+
+    private func makeAction(for type: TrackerType) -> UIAction {
+        UIAction { [weak self] _ in
+            self?.presentConfigureScreen(type: type)
+        }
     }
 
     private func setupConstraints() {
@@ -96,7 +99,7 @@ final class TrackerTypeSelectionViewController: UIViewController {
     private func presentConfigureScreen(type: TrackerType) {
         let configureTrackerViewController = ConfigureTrackerViewController(
             dataStore: dataStore,
-            type: type
+            mode: .create(type)
         )
 
         let navigationController = UINavigationController(
@@ -109,8 +112,9 @@ final class TrackerTypeSelectionViewController: UIViewController {
 // MARK: - Preview
 
 #Preview {
-    let store = TrackerDataStore(context: CoreDataStack.preview.viewContext)
-    return UINavigationController(
-        rootViewController: TrackerTypeSelectionViewController(dataStore: store)
+    UINavigationController(
+        rootViewController: TrackerTypeSelectionViewController(
+            dataStore: TrackerDataStore.preview
+        )
     )
 }

@@ -11,13 +11,13 @@ import UIKit
 final class CategoryHeader: UICollectionReusableView {
 
     static let reuseIdentifier = String(describing: CategoryHeader.self)
-    
+
     private enum Layout {
-           static let fontSize: CGFloat = 19
-           static let defaultHorizontalInset: CGFloat = 28
-           static let topInset: CGFloat = 16
-           static let bottomInset: CGFloat = 12
-       }
+        static let fontSize: CGFloat = 19
+        static let defaultHorizontalInset: CGFloat = 28
+        static let topInset: CGFloat = 16
+        static let bottomInset: CGFloat = 12
+    }
 
     private let titleLabel: UILabel = {
         let label = UILabel()
@@ -37,7 +37,10 @@ final class CategoryHeader: UICollectionReusableView {
                 equalTo: leadingAnchor,
                 constant: Layout.defaultHorizontalInset
             ),
-            titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: Layout.topInset),
+            titleLabel.topAnchor.constraint(
+                equalTo: topAnchor,
+                constant: Layout.topInset
+            ),
             titleLabel.bottomAnchor.constraint(
                 equalTo: bottomAnchor,
                 constant: -Layout.bottomInset
@@ -49,8 +52,9 @@ final class CategoryHeader: UICollectionReusableView {
         ])
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        nil
     }
 
     override func prepareForReuse() {

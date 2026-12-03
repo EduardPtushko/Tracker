@@ -37,15 +37,17 @@ final class TrackerNameInputView: UIView {
     private lazy var textField: UITextField = {
         let textField = UITextField()
         textField.translatesAutoresizingMaskIntoConstraints = false
-        textField.placeholder = "Введите название трекера"
         textField.backgroundColor = .clear
         textField.clearButtonMode = .whileEditing
         textField.returnKeyType = .done
         textField.delegate = self
-        textField.addAction(UIAction { [weak self] _ in
-            self?.onTextChanged?(self?.textField.text ?? "")
-            
-        }, for: .editingChanged)
+        textField.addAction(
+            UIAction { [weak self] _ in
+                self?.onTextChanged?(self?.textField.text ?? "")
+
+            },
+            for: .editingChanged
+        )
         return textField
     }()
 
@@ -54,7 +56,10 @@ final class TrackerNameInputView: UIView {
         label.translatesAutoresizingMaskIntoConstraints = false
         label.text = "Ограничение \(Constants.characterLimit) символов"
         label.textColor = .trackerRed
-        label.font = .systemFont(ofSize: Constants.errorFontSize, weight: .regular)
+        label.font = .systemFont(
+            ofSize: Constants.errorFontSize,
+            weight: .regular
+        )
         label.textAlignment = .center
         label.isHidden = true
         return label
@@ -72,16 +77,23 @@ final class TrackerNameInputView: UIView {
 
     // MARK: - Init
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    // MARK: - Init
+    init(placeholder: String? = "Введите название трекера") {
+        super.init(frame: .zero)
+        textField.placeholder = placeholder
         setupView()
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        nil
     }
 
     // MARK: - Public Methods
+    
+    func setText(_ text: String?) {
+        textField.text = text
+    }
 
     func clear() {
         textField.text = ""
@@ -109,7 +121,9 @@ final class TrackerNameInputView: UIView {
             ),
             containerStack.bottomAnchor.constraint(equalTo: bottomAnchor),
 
-            textFieldContainer.heightAnchor.constraint(equalToConstant: Constants.fieldHeight),
+            textFieldContainer.heightAnchor.constraint(
+                equalToConstant: Constants.fieldHeight
+            ),
 
             textField.topAnchor.constraint(
                 equalTo: textFieldContainer.topAnchor
@@ -127,7 +141,6 @@ final class TrackerNameInputView: UIView {
             ),
         ])
     }
-
 
     private func setErrorVisible(_ isVisible: Bool) {
         guard errorLabel.isHidden == isVisible else { return }
@@ -174,6 +187,8 @@ extension TrackerNameInputView: UITextFieldDelegate {
         return true
     }
 }
+
+// MARK: - Preview
 
 #Preview {
     let vc = UIViewController()

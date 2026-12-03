@@ -10,18 +10,30 @@ import UIKit
 
 final class TrackerButton: UIButton {
 
+    private enum Layout {
+        static let height: CGFloat = 60
+        static let cornerRadius: CGFloat = 16
+        static let fontSize: CGFloat = 16
+        static let highlightedAlpha: CGFloat = 0.7
+        static let animationDuration: TimeInterval = 0.1
+    }
+
+    // MARK: - Init
+
     init(title: String) {
         super.init(frame: .zero)
         setupView(title: title)
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
-        // This view is not initialized via Storyboard
-        fatalError("init(coder:) has not been implemented")
+        nil
     }
 
+    // MARK: - Overrides
+
     override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric, height: 60)
+        CGSize(width: UIView.noIntrinsicMetric, height: Layout.height)
     }
 
     override var isEnabled: Bool {
@@ -30,13 +42,24 @@ final class TrackerButton: UIButton {
         }
     }
 
+    override var isHighlighted: Bool {
+        didSet {
+            UIView.animate(withDuration: Layout.animationDuration) {
+                self.alpha = self.isHighlighted ? Layout.highlightedAlpha : 1.0
+            }
+        }
+    }
+
+    // MARK: - Private Methods
+
     private func setupView(title: String) {
         translatesAutoresizingMaskIntoConstraints = false
         setTitle(title, for: .normal)
-        layer.cornerRadius = 16
+        layer.cornerRadius = Layout.cornerRadius
 
-        titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
+        titleLabel?.font = .systemFont(ofSize: Layout.fontSize, weight: .medium)
         setTitleColor(.trackerWhite, for: .normal)
+        setTitleColor(.trackerWhite, for: .disabled)
 
         updateBackgroundColor()
     }

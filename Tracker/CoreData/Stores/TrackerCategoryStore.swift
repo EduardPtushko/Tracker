@@ -20,7 +20,10 @@ final class TrackerCategoryStore: NSObject {
     private lazy var fetchedResultsController: NSFetchedResultsController = {
         let request = TrackerCategoryEntity.fetchRequest()
         request.sortDescriptors = [
-            NSSortDescriptor(key: "title", ascending: true)
+            NSSortDescriptor(
+                key: #keyPath(TrackerCategoryEntity.title),
+                ascending: true
+            )
         ]
 
         let controller = NSFetchedResultsController(
@@ -67,40 +70,47 @@ final class TrackerCategoryStore: NSObject {
 
     func addCategory(title: String) throws {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        
+
         guard !trimmedTitle.isEmpty else {
             throw StoreError.invalidData
         }
-        
+
         let request = TrackerCategoryEntity.fetchRequest()
         request.predicate = NSPredicate(
             format: "%K == [c] %@",
             #keyPath(TrackerCategoryEntity.title),
             trimmedTitle
         )
-        
+
         if try context.count(for: request) > 0 {
             throw StoreError.duplicateRecord
         }
-        
+
         let entityCategory = TrackerCategoryEntity(context: context)
         entityCategory.title = trimmedTitle
     }
 
-    func deleteCategory(title: String) throws {
-        let request = TrackerCategoryEntity.fetchRequest()
-        request.predicate = NSPredicate(
-            format: "%K == %@",
-            #keyPath(TrackerCategoryEntity.title),
-            title
-        )
-        request.fetchLimit = 1
+    func updateCategory(oldTitle: String, newTitle: String) throws {
+        let trimmedNewTitle = try validatedTitle(newTitle)
+        let entity = try fetchCategoryEntity(title: oldTitle)
 
-        guard let entity = try context.fetch(request).first else {
-            throw StoreError.entityNotFound
+        if oldTitle.caseInsensitiveCompare(trimmedNewTitle) != .orderedSame {
+            try ensureCategoryDoesNotExist(title: trimmedNewTitle)
         }
 
+        entity.title = trimmedNewTitle
+    }
+
+    func deleteCategory(title: String) throws {
+        let entity = try fetchCategoryEntity(title: title)
         context.delete(entity)
+    }
+
+    func deleteAll() throws {
+        let objects = fetchedResultsController.fetchedObjects ?? []
+        for object in objects {
+            context.delete(object)
+        }
     }
 
     func fetchCategoryEntity(title: String) throws -> TrackerCategoryEntity {
@@ -115,6 +125,26 @@ final class TrackerCategoryStore: NSObject {
             throw StoreError.entityNotFound
         }
         return entity
+    }
+
+    private func validatedTitle(_ title: String) throws -> String {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw StoreError.invalidData
+        }
+        return trimmed
+    }
+
+    private func ensureCategoryDoesNotExist(title: String) throws {
+        let request = TrackerCategoryEntity.fetchRequest()
+        request.predicate = NSPredicate(
+            format: "%K == [c] %@",
+            #keyPath(TrackerCategoryEntity.title),
+            title
+        )
+        if try context.count(for: request) > 0 {
+            throw StoreError.duplicateRecord
+        }
     }
 }
 

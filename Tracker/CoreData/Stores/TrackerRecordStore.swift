@@ -17,19 +17,44 @@ final class TrackerRecordStore: NSObject {
     private let calendar = Calendar.current
     private let context: NSManagedObjectContext
 
-    init(context: NSManagedObjectContext) {
-        self.context = context
-    }
+    private lazy var fetchedResultsController:
+        NSFetchedResultsController<TrackerRecordEntity> = {
+            let request = TrackerRecordEntity.fetchRequest()
+            request.sortDescriptors = [
+                NSSortDescriptor(
+                    key: #keyPath(TrackerRecordEntity.date),
+                    ascending: false
+                )
+            ]
 
-    convenience override init() {
-        self.init(context: CoreDataStack.shared.viewContext)
+            let controller = NSFetchedResultsController(
+                fetchRequest: request,
+                managedObjectContext: context,
+                sectionNameKeyPath: nil,
+                cacheName: nil
+            )
+            controller.delegate = self
+
+            do {
+                try controller.performFetch()
+            } catch {
+                assertionFailure(
+                    "Failed to perform initial fetch for TrackerRecordEntity: \(error)"
+                )
+            }
+
+            return controller
+        }()
+
+    init(context: NSManagedObjectContext = CoreDataStack.shared.viewContext) {
+        self.context = context
+        super.init()
+        _ = fetchedResultsController
     }
 
     func fetchRecords() -> [TrackerRecord] {
-        let request = TrackerRecordEntity.fetchRequest()
-        guard let records = try? context.fetch(request) else { return [] }
-
-        return records.compactMap { TrackerRecord(from: $0) }
+        let entities = fetchedResultsController.fetchedObjects ?? []
+        return entities.compactMap { TrackerRecord(from: $0) }
     }
 
     func addRecord(_ record: TrackerRecord, for trackerEntity: TrackerEntity)
@@ -37,7 +62,7 @@ final class TrackerRecordStore: NSObject {
     {
         let normalisedDate = calendar.startOfDay(for: record.date)
 
-        if fetchRecordEntity(id: record.id, normalisedDate: normalisedDate)
+        if try fetchRecordEntity(id: record.id, normalisedDate: normalisedDate)
             != nil
         {
             throw StoreError.duplicateRecord
@@ -47,14 +72,12 @@ final class TrackerRecordStore: NSObject {
         recordEntity.date = normalisedDate
         recordEntity.trackerId = record.id
         recordEntity.tracker = trackerEntity
-
-        delegate?.trackerRecordStoreDidUpdate()
     }
 
     func deleteRecord(_ record: TrackerRecord) throws {
         let normalisedDate = calendar.startOfDay(for: record.date)
         guard
-            let fetchedRecord = fetchRecordEntity(
+            let fetchedRecord = try fetchRecordEntity(
                 id: record.id,
                 normalisedDate: normalisedDate
             )
@@ -62,11 +85,15 @@ final class TrackerRecordStore: NSObject {
             throw StoreError.entityNotFound
         }
         context.delete(fetchedRecord)
- 
-        delegate?.trackerRecordStoreDidUpdate()
     }
 
-    func fetchRecordEntity(id: UUID, normalisedDate: Date)
+    func isRecordExists(id: UUID, on date: Date) -> Bool {
+        let normalisedDate = calendar.startOfDay(for: date)
+        return (try? fetchRecordEntity(id: id, normalisedDate: normalisedDate))
+            != nil
+    }
+
+    private func fetchRecordEntity(id: UUID, normalisedDate: Date) throws
         -> TrackerRecordEntity?
     {
         guard
@@ -89,7 +116,7 @@ final class TrackerRecordStore: NSObject {
             nextDay as NSDate
         )
         request.fetchLimit = 1
-        return try? context.fetch(request).first
+        return try context.fetch(request).first
     }
 
     func completedDaysCount(for trackerId: UUID) -> Int {
@@ -110,4 +137,13 @@ final class TrackerRecordStore: NSObject {
         }
     }
 
+}
+// MARK: - NSFetchedResultsControllerDelegate
+
+extension TrackerRecordStore: NSFetchedResultsControllerDelegate {
+    func controllerDidChangeContent(
+        _ controller: NSFetchedResultsController<any NSFetchRequestResult>
+    ) {
+        delegate?.trackerRecordStoreDidUpdate()
+    }
 }

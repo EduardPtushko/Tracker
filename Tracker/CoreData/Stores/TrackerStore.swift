@@ -8,19 +8,18 @@
 import CoreData
 
 protocol TrackerStoreDelegate: AnyObject {
-    func trackersStoreDidUpdate()
+    func trackerStoreDidUpdate()
 }
 
 final class TrackerStore: NSObject {
     weak var delegate: TrackerStoreDelegate?
 
     private let context: NSManagedObjectContext
-    private let uiColorMarshalling = UIColorMarshalling()
 
     private lazy var fetchedResultsController: NSFetchedResultsController = {
         let request = TrackerEntity.fetchRequest()
         request.sortDescriptors = [
-            NSSortDescriptor(key: "name", ascending: true)
+            NSSortDescriptor(key: #keyPath(TrackerEntity.name), ascending: true)
         ]
 
         let controller = NSFetchedResultsController(
@@ -65,6 +64,7 @@ final class TrackerStore: NSObject {
             id as CVarArg
         )
         request.fetchLimit = 1
+
         guard let entity = try context.fetch(request).first else {
             throw StoreError.entityNotFound
         }
@@ -74,26 +74,64 @@ final class TrackerStore: NSObject {
     func addTracker(_ tracker: Tracker, category: TrackerCategoryEntity)
         throws
     {
+        let trimmedName = try validate(tracker)
+
+        if (try? fetchTrackerEntity(id: tracker.id)) != nil {
+            throw StoreError.duplicateTracker
+        }
+
+        let entity = TrackerEntity(context: context)
+        entity.trackerId = tracker.id
+        apply(tracker, trimmedName: trimmedName, to: entity)
+        entity.category = category
+    }
+
+    func updateTracker(
+        with tracker: Tracker,
+        category: TrackerCategoryEntity? = nil
+    ) throws {
+        let trimmedName = try validate(tracker)
+        let entity = try fetchTrackerEntity(id: tracker.id)
+        apply(tracker, trimmedName: trimmedName, to: entity)
+        if let category {
+            entity.category = category
+        }
+    }
+
+    func deleteTracker(id: UUID) throws {
+        let entity = try fetchTrackerEntity(id: id)
+        context.delete(entity)
+    }
+
+    func togglePin(for id: UUID) throws {
+        let entity = try fetchTrackerEntity(id: id)
+        entity.isPinned.toggle()
+    }
+
+    // MARK: - Private Helpers
+
+    private func validate(_ tracker: Tracker) throws -> String {
         let trimmedName = tracker.name.trimmingCharacters(
             in: .whitespacesAndNewlines
         )
         guard !trimmedName.isEmpty, !tracker.emoji.isEmpty else {
             throw StoreError.invalidData
         }
-        let trackerEntity = TrackerEntity(context: context)
-        trackerEntity.trackerId = tracker.id
-        trackerEntity.name = trimmedName
-        trackerEntity.emoji = tracker.emoji
-        trackerEntity.colorHex = uiColorMarshalling.hexString(
-            from: tracker.color
-        )
-        trackerEntity.schedule = tracker.schedule as NSObject?
-        trackerEntity.category = category
+        return trimmedName
     }
 
-    func deleteTracker(id: UUID) throws {
-        let entity = try fetchTrackerEntity(id: id)
-        context.delete(entity)
+    private func apply(
+        _ tracker: Tracker,
+        trimmedName: String,
+        to entity: TrackerEntity
+    ) {
+        entity.name = trimmedName
+        entity.emoji = tracker.emoji
+        entity.colorHex = UIColorMarshalling.hexString(
+            from: tracker.color
+        )
+        entity.schedule = tracker.schedule as NSObject?
+        entity.isPinned = tracker.isPinned
     }
 }
 
@@ -101,6 +139,6 @@ extension TrackerStore: NSFetchedResultsControllerDelegate {
     func controllerDidChangeContent(
         _ controller: NSFetchedResultsController<any NSFetchRequestResult>
     ) {
-        delegate?.trackersStoreDidUpdate()
+        delegate?.trackerStoreDidUpdate()
     }
 }

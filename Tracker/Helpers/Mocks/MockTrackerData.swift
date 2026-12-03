@@ -14,15 +14,27 @@ import UIKit
         private static let runTrackerId = UUID()
         private static let swiftTrackerId = UUID()
         private static let bookTrackerId = UUID()
-        
+
         static let defaultCategory = "Важное"
 
         static let tracker = Tracker(
             id: UUID(),
             name: "Learn iOS Architecture",
-            color: .systemBlue,
-            emoji: "🚀",
-            schedule: [WeekDay.friday]
+            color: .selection1,
+            emoji: TrackerDesignConstants.emojis[14],
+            schedule: [WeekDay.friday],
+            isPinned: false
+        )
+
+        static let pinnedTracker = Tracker(
+            id: swiftTrackerId,
+            name: "Учить Swift",
+            color: .selection10,
+            emoji: TrackerDesignConstants.emojis[6],
+            schedule: [
+                .monday, .tuesday, .wednesday, .thursday, .friday,
+            ],
+            isPinned: true
         )
 
         static let categories: [TrackerCategory] = [
@@ -32,26 +44,18 @@ import UIKit
                     Tracker(
                         id: runTrackerId,
                         name: "Утренняя пробежка",
-                        color: UIColor(
-                            red: 0.27,
-                            green: 0.51,
-                            blue: 0.71,
-                            alpha: 1.0
-                        ),  // #4682B4
-                        emoji: "🏃‍♂️",
-                        schedule: [.monday, .wednesday, .friday]
+                        color: .selection15,
+                        emoji: TrackerDesignConstants.emojis[8],
+                        schedule: [.monday, .wednesday, .friday],
+                        isPinned: false
                     ),
                     Tracker(
                         id: waterTrackerId,
                         name: "Выпить 2л воды",
-                        color: UIColor(
-                            red: 0.0,
-                            green: 0.75,
-                            blue: 1.0,
-                            alpha: 1.0
-                        ),  // #00BFFF
-                        emoji: "💧",
-                        schedule: Set(WeekDay.allCases)
+                        color: .selection4,
+                        emoji: TrackerDesignConstants.emojis[10],
+                        schedule: Set(WeekDay.allCases),
+                        isPinned: false
                     ),
                 ]
             ),
@@ -62,28 +66,20 @@ import UIKit
                     Tracker(
                         id: swiftTrackerId,
                         name: "Учить Swift",
-                        color: UIColor(
-                            red: 0.98,
-                            green: 0.5,
-                            blue: 0.45,
-                            alpha: 1.0
-                        ),  // #FA8072
-                        emoji: "💻",
+                        color: .selection13,
+                        emoji: TrackerDesignConstants.emojis[3],
                         schedule: [
                             .monday, .tuesday, .wednesday, .thursday, .friday,
-                        ]
+                        ],
+                        isPinned: true
                     ),
                     Tracker(
                         id: bookTrackerId,
                         name: "Чтение книги",
-                        color: UIColor(
-                            red: 0.55,
-                            green: 0.27,
-                            blue: 0.07,
-                            alpha: 1.0
-                        ),  // #8B4513
-                        emoji: "📚",
-                        schedule: Set(WeekDay.allCases)
+                        color: .selection2,
+                        emoji: TrackerDesignConstants.emojis[0],
+                        schedule: Set(WeekDay.allCases),
+                        isPinned: false
                     ),
                 ]
             ),

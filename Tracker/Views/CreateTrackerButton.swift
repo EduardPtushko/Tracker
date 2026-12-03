@@ -23,9 +23,9 @@ final class CreateTrackerButton: UIButton {
         setupView(title: title)
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
-        // This view is not initialized via Storyboard
-        fatalError("init(coder:) has not been implemented")
+        nil
     }
 
     override var intrinsicContentSize: CGSize {

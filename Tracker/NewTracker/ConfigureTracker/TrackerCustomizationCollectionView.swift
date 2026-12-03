@@ -63,8 +63,9 @@ final class TrackerCustomizationCollectionView: UICollectionView {
         setupCollection()
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        nil
     }
 
     // MARK: - Lifecycles
@@ -104,6 +105,11 @@ final class TrackerCustomizationCollectionView: UICollectionView {
         )
         delegate = self
         dataSource = self
+    }
+    
+    func select(emoji: String, color: UIColor) {
+        selectedEmojiIndex = emojis.firstIndex(of: emoji)
+        selectedColorIndex = colors.firstIndex(of: color)
     }
 
 }
@@ -225,6 +231,7 @@ extension TrackerCustomizationCollectionView: UICollectionViewDelegate {
         }
     }
 }
+
 // MARK: - UICollectionViewDelegateFlowLayout
 
 extension TrackerCustomizationCollectionView: UICollectionViewDelegateFlowLayout
@@ -252,7 +259,12 @@ extension TrackerCustomizationCollectionView: UICollectionViewDelegateFlowLayout
         layout collectionViewLayout: UICollectionViewLayout,
         insetForSectionAt section: Int
     ) -> UIEdgeInsets {
-        UIEdgeInsets(top: Layout.verticalInset, left: Layout.horizontalInset, bottom: Layout.verticalInset, right: Layout.horizontalInset)
+        UIEdgeInsets(
+            top: Layout.verticalInset,
+            left: Layout.horizontalInset,
+            bottom: Layout.verticalInset,
+            right: Layout.horizontalInset
+        )
     }
 
     func collectionView(
@@ -286,6 +298,7 @@ extension TrackerCustomizationCollectionView: UICollectionViewDelegateFlowLayout
 
     ViewPreview {
         let grid = TrackerCustomizationCollectionView()
+        grid.select(emoji: "🙂", color: .selection3)
         return grid
     }
     .frame(height: 660)

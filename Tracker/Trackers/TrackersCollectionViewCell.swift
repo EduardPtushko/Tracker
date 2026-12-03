@@ -8,55 +8,13 @@
 import SwiftUI
 import UIKit
 
-struct TrackerCellViewModel {
-    let id: UUID
-    let title: String
-    let emoji: String
-    let color: UIColor
-    let completedDaysText: String
-    let isCompleted: Bool
-    let isCompletionEnabled: Bool
-
-    init(
-        tracker: Tracker,
-        isCompleted: Bool,
-        completedDays: Int,
-        isCompletionEnabled: Bool = true,
-    ) {
-        self.id = tracker.id
-        self.title = tracker.name
-        self.emoji = tracker.emoji
-        self.color = tracker.color
-        self.completedDaysText = Self.formatDaysString(for: completedDays)
-        self.isCompleted = isCompleted
-        self.isCompletionEnabled = isCompletionEnabled
-    }
-
-    private static func formatDaysString(for days: Int) -> String {
-        let remainder10 = days % 10
-        let remainder100 = days % 100
-
-        if remainder100 >= 11 && remainder100 <= 19 {
-            return "\(days) дней"
-        }
-
-        switch remainder10 {
-        case 1:
-            return "\(days) день"
-        case 2, 3, 4:
-            return "\(days) дня"
-        default:
-            return "\(days) дней"
-        }
-    }
-}
 
 protocol TrackersCollectionViewCellDelegate: AnyObject {
     func didTapCompleteButton(for trackerId: UUID)
 }
 
 final class TrackersCollectionViewCell: UICollectionViewCell {
-    
+
     private enum Layout {
         static let cardCornerRadius: CGFloat = 16
         static let cardHeightMultiplier: CGFloat = 3.0 / 5.0
@@ -64,15 +22,19 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
         static let emojiSize: CGFloat = 24
         static let emojiFontSize: CGFloat = 16
         static let titleFontSize: CGFloat = 12
+        static let pinTrailingInset: CGFloat = 4
+        static let pinTopInset: CGFloat = 12
+        static let pinWidth: CGFloat = 24
+        static let pinHeight: CGFloat = 24
         static let buttonSize: CGFloat = 34
         static let buttonSymbolPointSize: CGFloat = 12
         static let bottomStackTopSpacing: CGFloat = 8
         static let bottomInset: CGFloat = 16
     }
-    
+
     // MARK: - Private Properties
 
-        private var trackerID: UUID?
+    private var trackerID: UUID?
 
     // MARK: - Public Properties
 
@@ -81,7 +43,7 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
 
     // MARK: - UI Elements
 
-    private lazy var cardView: UIView = {
+    let cardView: UIView = {
         let card = UIView()
         card.translatesAutoresizingMaskIntoConstraints = false
         card.layer.cornerRadius = Layout.cardCornerRadius
@@ -107,10 +69,24 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
     private lazy var titleLabel: UILabel = {
         let label = UILabel()
         label.translatesAutoresizingMaskIntoConstraints = false
-        label.font = UIFont.systemFont(ofSize: Layout.titleFontSize, weight: .medium)
+        label.font = UIFont.systemFont(
+            ofSize: Layout.titleFontSize,
+            weight: .medium
+        )
         label.textColor = UIColor(resource: .trackerWhite)
         label.numberOfLines = 2
         return label
+    }()
+
+    private lazy var pinImage: UIImageView = {
+        let imageView = UIImageView()
+        imageView.translatesAutoresizingMaskIntoConstraints = false
+        let config = UIImage.SymbolConfiguration(pointSize: 12, weight: .regular)
+        imageView.image = UIImage(systemName: SystemImage.pin, withConfiguration: config)
+        imageView.tintColor = .trackerWhite
+        imageView.contentMode = .center
+        imageView.isHidden = true
+        return imageView
     }()
 
     private lazy var bottomStackView: UIStackView = {
@@ -133,7 +109,7 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
     private lazy var plusButton: UIButton = {
         let button = UIButton()
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.setImage(UIImage(systemName: "plus"), for: .normal)
+        button.setImage(UIImage(systemName: SystemImage.plus), for: .normal)
         button.setPreferredSymbolConfiguration(
             UIImage.SymbolConfiguration(
                 pointSize: Layout.buttonSymbolPointSize,
@@ -162,17 +138,20 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
         setupConstraints()
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        nil
     }
 
     override func prepareForReuse() {
         super.prepareForReuse()
         delegate = nil
+        trackerID = nil
+        pinImage.isHidden = true
         titleLabel.text = nil
         emojiLabel.text = nil
         countLabel.text = nil
-        plusButton.setImage(UIImage(systemName: "plus"), for: .normal)
+        plusButton.setImage(UIImage(systemName: SystemImage.plus), for: .normal)
         plusButton.alpha = 1.0
         plusButton.backgroundColor = nil
         cardView.backgroundColor = nil
@@ -180,16 +159,18 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
 
     // MARK: - Public Methods
 
-    func configure(with viewModel: TrackerCellViewModel)
-    {
+    func configure(with viewModel: TrackerCellViewModel) {
         trackerID = viewModel.id
         cardView.backgroundColor = viewModel.color
         emojiLabel.text = viewModel.emoji
         titleLabel.text = viewModel.title
+    
+        pinImage.isHidden = !viewModel.isPinned
         plusButton.backgroundColor = viewModel.color
         countLabel.text = viewModel.completedDaysText
 
-        let imageName = viewModel.isCompleted ? "checkmark" : "plus"
+        let imageName =
+            viewModel.isCompleted ? SystemImage.checkmark : SystemImage.plus
         plusButton.setImage(
             UIImage(systemName: imageName),
             for: .normal
@@ -202,7 +183,7 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
 
     private func setupView() {
         contentView.addSubviews([cardView, bottomStackView])
-        cardView.addSubviews([emojiLabel, titleLabel])
+        cardView.addSubviews([emojiLabel, pinImage, titleLabel])
     }
 
     private func setupConstraints() {
@@ -247,6 +228,17 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
                 constant: -Layout.inset
             ),
 
+            pinImage.topAnchor.constraint(
+                equalTo: cardView.topAnchor,
+                constant: Layout.pinTopInset
+            ),
+            pinImage.trailingAnchor.constraint(
+                equalTo: cardView.trailingAnchor,
+                constant: -Layout.pinTrailingInset
+            ),
+            pinImage.widthAnchor.constraint(equalToConstant: Layout.pinWidth),
+            pinImage.heightAnchor.constraint(equalToConstant: Layout.pinHeight),
+
             plusButton.widthAnchor.constraint(
                 equalToConstant: Layout.buttonSize
             ),
@@ -280,13 +272,14 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
     Group {
 
         LazyVGrid(columns: [GridItem(.fixed(167))]) {
-
             ViewPreview {
                 let cell = TrackersCollectionViewCell()
                 cell.configure(
-                    with: TrackerCellViewModel( tracker: MockTrackerData.tracker,
-                    isCompleted: false,
-                    completedDays: 0)
+                    with: TrackerCellViewModel(
+                        tracker: MockTrackerData.pinnedTracker,
+                        isCompleted: false,
+                        completedDays: 0,
+                    )
                 )
                 return cell
             }
@@ -295,9 +288,24 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
             ViewPreview {
                 let cell = TrackersCollectionViewCell()
                 cell.configure(
-                    with: TrackerCellViewModel( tracker: MockTrackerData.tracker,
-                    isCompleted: true,
-                    completedDays: 4)
+                    with: TrackerCellViewModel(
+                        tracker: MockTrackerData.tracker,
+                        isCompleted: false,
+                        completedDays: 0
+                    )
+                )
+                return cell
+            }
+            .frame(width: 167, height: 148)
+
+            ViewPreview {
+                let cell = TrackersCollectionViewCell()
+                cell.configure(
+                    with: TrackerCellViewModel(
+                        tracker: MockTrackerData.tracker,
+                        isCompleted: true,
+                        completedDays: 4
+                    )
                 )
                 return cell
             }

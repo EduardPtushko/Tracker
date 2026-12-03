@@ -9,7 +9,47 @@ import UIKit
 
 final class TrackersViewController: UIViewController {
 
+    // MARK: - Constants
+
+    private enum Layout {
+        static let horizontalInset: CGFloat = 16
+        static let interitemSpacing: CGFloat = 16
+        static let topCollectionInset: CGFloat = 24
+        static let bottomCollectionInset: CGFloat = 80
+        static let headerHeight: CGFloat = 48
+        static let columnsCount: CGFloat = 2
+        static let cellAspectRatio: CGFloat = 4.0 / 4.5
+        static let datePickerWidth: CGFloat = 100
+        static let filtersButtonWidth: CGFloat = 114
+        static let filtersButtonHeight: CGFloat = 50
+        static let filtersButtonBottomOffset: CGFloat = 16
+    }
+
     // MARK: - UI Elements
+
+    private lazy var datePicker: UIDatePicker = {
+        let picker = UIDatePicker()
+        picker.preferredDatePickerStyle = .compact
+        picker.datePickerMode = .date
+        picker.addAction(
+            UIAction { [weak self] action in
+                guard let picker = action.sender as? UIDatePicker else {
+                    return
+                }
+                self?.viewModel.updateDate(picker.date)
+            },
+            for: .valueChanged
+        )
+        return picker
+    }()
+
+    private lazy var searchController: UISearchController = {
+        let controller = UISearchController(searchResultsController: nil)
+        controller.searchResultsUpdater = self
+        controller.obscuresBackgroundDuringPresentation = false
+        controller.searchBar.placeholder = "Поиск"
+        return controller
+    }()
 
     private lazy var collectionView: UICollectionView = {
         let layout = UICollectionViewFlowLayout()
@@ -18,112 +58,14 @@ final class TrackersViewController: UIViewController {
             collectionViewLayout: layout
         )
         collectionView.translatesAutoresizingMaskIntoConstraints = false
-        return collectionView
-    }()
-
-    private lazy var datePicker: UIDatePicker = {
-        let datePicker = UIDatePicker()
-        datePicker.translatesAutoresizingMaskIntoConstraints = false
-        datePicker.preferredDatePickerStyle = .compact
-        datePicker.datePickerMode = .date
-        datePicker.addTarget(
-            self,
-            action: #selector(datePickerValueChanged),
-            for: .valueChanged
+        collectionView.backgroundColor = .trackerWhite
+        collectionView.alwaysBounceVertical = true
+        collectionView.contentInset = UIEdgeInsets(
+            top: Layout.topCollectionInset,
+            left: 0,
+            bottom: Layout.bottomCollectionInset,
+            right: 0
         )
-        let currentDate = Date()
-        let calendar = Calendar.current
-        let minDate = calendar.date(
-            byAdding: .year,
-            value: -10,
-            to: currentDate
-        )
-        let maxDate = calendar.date(byAdding: .year, value: 10, to: currentDate)
-        datePicker.minimumDate = minDate
-        datePicker.maximumDate = maxDate
-        return datePicker
-    }()
-
-    private lazy var searchController: UISearchController = {
-        let searchController = UISearchController(searchResultsController: nil)
-
-        return searchController
-    }()
-
-    private lazy var filtersButton: UIButton = {
-        let button = UIButton()
-        button.translatesAutoresizingMaskIntoConstraints = false
-        button.setTitle("Фильтры", for: .normal)
-        button.layer.cornerRadius = 16
-        button.clipsToBounds = true
-        button.backgroundColor = UIColor(resource: .trackerBlue)
-        button.tintColor = UIColor(resource: .trackerWhite)
-        return button
-    }()
-
-    private let emptyStateView = EmptyStateView()
-
-    // MARK: - Private Properties
-
-    private let dataStore: TrackerDataStoreProtocol
-    private var categories: [TrackerCategory] = [] {
-        didSet {
-            updateVisibleTrackers()
-        }
-    }
-    private var visibleCategories: [TrackerCategory] = []
-    private var currentDate: Date = Date.now
-
-    // MARK: - Init
-
-    init(dataStore: TrackerDataStoreProtocol = TrackerDataStore()) {
-        self.dataStore = dataStore
-        super.init(nibName: nil, bundle: nil)
-        self.dataStore.delegate = self
-        self.categories = self.dataStore.fetchCategories()
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    // MARK: - Lifecycles
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = .systemBackground
-        title = "Трекеры"
-        navigationController?.navigationBar.prefersLargeTitles = true
-        navigationItem.largeTitleDisplayMode = .automatic
-
-        setupView()
-        setupSearchController()
-        configureFilterButton()
-        configureNavBarButtons()
-
-        updateVisibleTrackers()
-    }
-
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        datePicker.clearCompactBackground()
-    }
-
-    // MARK: - Private Methods
-
-    private func setupSearchController() {
-        searchController.searchResultsUpdater = self
-        searchController.obscuresBackgroundDuringPresentation = false
-        searchController.searchBar.placeholder = "Поиск"
-        navigationItem.searchController = searchController
-        navigationItem.hidesSearchBarWhenScrolling = false
-        definesPresentationContext = true
-    }
-
-    private func setupView() {
-        view.addSubview(collectionView)
-        collectionView.edgesToSuperview()
-
         collectionView.register(
             TrackersCollectionViewCell.self,
             forCellWithReuseIdentifier: TrackersCollectionViewCell.identifier
@@ -134,147 +76,207 @@ final class TrackersViewController: UIViewController {
                 .elementKindSectionHeader,
             withReuseIdentifier: CategoryHeader.reuseIdentifier
         )
-
         collectionView.dataSource = self
         collectionView.delegate = self
-        collectionView.contentInset = UIEdgeInsets(
-            top: 0,
-            left: 0,
-            bottom: 82,
-            right: 0
-        )
+        return collectionView
+    }()
 
-        collectionView.scrollIndicatorInsets = UIEdgeInsets(
-            top: 0,
-            left: 0,
-            bottom: 82,
-            right: 0
-        )
+    private lazy var filtersButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.setTitle("Фильтры", for: .normal)
+        button.setTitleColor(.trackerWhite, for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: 17, weight: .regular)
+        button.backgroundColor = .trackerBlue
+        button.layer.cornerRadius = 16
+        return button
+    }()
+
+    private lazy var emptyStateView: EmptyStateView = {
+        let view = EmptyStateView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        return view
+    }()
+
+    // MARK: - Private Properties
+
+    private var viewModel: TrackersViewModel
+
+    // MARK: - Init
+
+    init(viewModel: TrackersViewModel) {
+        self.viewModel = viewModel
+        super.init(nibName: nil, bundle: nil)
     }
 
-    private func configureFilterButton() {
-        view.addSubview(filtersButton)
-        NSLayoutConstraint.activate([
-            filtersButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            filtersButton.bottomAnchor.constraint(
-                equalTo: view.safeAreaLayoutGuide.bottomAnchor,
-                constant: -16
-            ),
-
-            filtersButton.widthAnchor.constraint(equalToConstant: 114),
-            filtersButton.heightAnchor.constraint(equalToConstant: 50),
-        ])
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        nil
     }
 
-    private func configureNavBarButtons() {
+    // MARK: - Lifecycles
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        setupNavigationBar()
+        setupView()
+        setupConstraints()
+        setupBinding()
+        viewModel.viewDidLoad()
+    }
+
+    // MARK: - Private Methods
+
+    private func setupView() {
+        view.backgroundColor = .trackerWhite
+        view.addSubviews([collectionView, emptyStateView, filtersButton])
+    }
+
+    private func setupNavigationBar() {
+        title = "Трекеры"
+        navigationController?.navigationBar.prefersLargeTitles = true
+        navigationItem.searchController = searchController
+        navigationItem.hidesSearchBarWhenScrolling = false
+
         let addButton = UIBarButtonItem(
-            image: UIImage(resource: .addTracker),
-            style: .plain,
-            target: self,
-            action: #selector(addTrackerButtonTapped)
+            image: UIImage(systemName: SystemImage.plus),
+            primaryAction: UIAction { [weak self] _ in
+                self?.presentTrackerTypeSelection()
+            }
         )
-        addButton.tintColor = .trackerBlack
 
+        addButton.tintColor = .trackerBlack
         navigationItem.leftBarButtonItem = addButton
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             customView: datePicker
         )
     }
 
-    private func updateBackgroundState() {
-        if visibleCategories.isEmpty {
-            let isSearching =
-                !(searchController.searchBar.text?.isEmpty ?? true)
-            emptyStateView.configure(
-                image: UIImage(resource: .emptyListPlaceholder),
-                text: isSearching
-                    ? "Ничего не найдено" : "Что будем отслеживать?"
-            )
+    private func setupConstraints() {
+        collectionView.edgesToSuperview()
+        NSLayoutConstraint.activate([
+            datePicker.widthAnchor.constraint(
+                equalToConstant: Layout.datePickerWidth
+            ),
 
-            collectionView.backgroundView = emptyStateView
-            filtersButton.isHidden = true
-        } else {
-            collectionView.backgroundView = nil
-            configureNavBarButtons()
+            emptyStateView.centerYAnchor.constraint(
+                equalTo: view.centerYAnchor
+            ),
+            emptyStateView.leadingAnchor.constraint(
+                equalTo: view.leadingAnchor,
+                constant: Layout.horizontalInset
+            ),
+            emptyStateView.trailingAnchor.constraint(
+                equalTo: view.trailingAnchor,
+                constant: -Layout.horizontalInset
+            ),
+
+            filtersButton.centerXAnchor.constraint(
+                equalTo: view.centerXAnchor
+            ),
+            filtersButton.bottomAnchor.constraint(
+                equalTo: view.safeAreaLayoutGuide.bottomAnchor,
+                constant: -Layout.filtersButtonBottomOffset
+            ),
+            filtersButton.widthAnchor.constraint(
+                equalToConstant: Layout.filtersButtonWidth
+            ),
+            filtersButton.heightAnchor.constraint(
+                equalToConstant: Layout.filtersButtonHeight
+            ),
+        ])
+    }
+
+    private func updateUI() {
+        let isEmpty = !viewModel.hasAnyTrackersForSelectedDate
+        collectionView.isHidden = isEmpty
+        emptyStateView.isHidden = !isEmpty
+        filtersButton.isHidden = isEmpty && !viewModel.isSearchActive
+
+        if isEmpty {
+            if viewModel.isSearchActive {
+                emptyStateView.configure(
+                    image: UIImage(resource: .nothingFoundPlaceholder),
+                    text:
+                        "Ничего не найдено"
+                )
+            } else {
+                emptyStateView.configure(
+                    image: UIImage(resource: .emptyListPlaceholder),
+                    text:
+                        "Что будем отслеживать?"
+                )
+            }
         }
     }
 
-    private func updateVisibleTrackers() {
-        let currentDay = Calendar.current.component(.weekday, from: currentDate)
-        guard let weekDay = WeekDay(rawValue: currentDay) else { return }
+    private func setupBinding() {
+        viewModel.onTrackersUpdated = { [weak self] _ in
+            self?.collectionView.reloadData()
+            self?.updateUI()
+        }
 
-        let searchText = (searchController.searchBar.text?.lowercased() ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
-
-        let categories = dataStore.fetchCategories()
-
-        visibleCategories = categories.compactMap({ category in
-            let filteredTrackers = category.trackers.filter { tracker in
-
-                let matchesSearch =
-                    searchText.isEmpty
-                    || tracker.name.lowercased().contains(searchText)
-
-                let matchesDate: Bool
-
-                if let schedule = tracker.schedule {
-                    matchesDate = schedule.contains(weekDay)
-                } else {
-                    let isCompletedOnSelectedDate =
-                        dataStore.isTrackerCompleted(
-                            id: tracker.id,
-                            on: currentDate
-                        )
-                    let isCompletedEver =
-                        dataStore.completedDaysCount(for: tracker.id) > 0
-                    matchesDate = isCompletedOnSelectedDate || !isCompletedEver
-                }
-                return matchesDate && matchesSearch
-            }
-
-            return filteredTrackers.isEmpty
-                ? nil
-                : TrackerCategory(
-                    title: category.title,
-                    trackers: filteredTrackers
-                )
-        })
-        collectionView.reloadData()
-        updateBackgroundState()
+        viewModel.onError = { [weak self] message in
+            self?.showErrorAlert(message: message)
+        }
     }
 
-    @objc private func addTrackerButtonTapped() {
-        let chooseTrackerViewController = TrackerTypeSelectionViewController(
-            dataStore: dataStore
+    private func showErrorAlert(message: String) {
+        let alert = UIAlertController(
+            title: "Ошибка",
+            message: message,
+            preferredStyle: .alert
         )
+        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        present(alert, animated: true)
+    }
 
+    private func presentTrackerTypeSelection() {
+        let chooseTrackerViewController = TrackerTypeSelectionViewController(
+            dataStore: viewModel.makeTrackerCreationDataStore()
+        )
         let newTrackerViewController = UINavigationController(
             rootViewController: chooseTrackerViewController
         )
-
         present(newTrackerViewController, animated: true)
     }
-
-    @objc private func datePickerValueChanged(_ sender: UIDatePicker) {
-        self.currentDate = sender.date
-
-        updateVisibleTrackers()
+    
+    
+    private func presentDeleteConfirmation(for trackerId: UUID) {
+        
+        let alert = UIAlertController(
+            title: nil,
+            message: "Уверены что хотите удалить трекер?",
+            preferredStyle: .actionSheet
+        )
+        
+        alert.addAction(
+            UIAlertAction(
+                title: "Удалить",
+                style: .destructive,
+                handler: { [weak self] _ in
+                    self?.viewModel.deleteTracker(with: trackerId)
+                }
+            )
+        )
+        alert.addAction(UIAlertAction(title: "Отменить", style: .cancel))
+        present(alert, animated: true)
     }
+    
 }
 
 // MARK: - UICollectionViewDataSource
 
 extension TrackersViewController: UICollectionViewDataSource {
     func numberOfSections(in collectionView: UICollectionView) -> Int {
-        visibleCategories.count
+        viewModel.numberOfSections()
     }
 
     func collectionView(
         _ collectionView: UICollectionView,
         numberOfItemsInSection section: Int
     ) -> Int {
-        visibleCategories[section].trackers.count
+        viewModel.numberOfItems(in: section)
     }
 
     func collectionView(
@@ -286,36 +288,17 @@ extension TrackersViewController: UICollectionViewDataSource {
                 collectionView.dequeueReusableCell(
                     withReuseIdentifier: TrackersCollectionViewCell.identifier,
                     for: indexPath
-                ) as? TrackersCollectionViewCell
+                ) as? TrackersCollectionViewCell,
+            let cellViewModel = viewModel.cellViewModel(
+                section: indexPath.section,
+                item: indexPath.row
+            )
         else {
             return UICollectionViewCell()
         }
-        let tracker = visibleCategories[indexPath.section].trackers[
-            indexPath.row
-        ]
+
         cell.delegate = self
-
-        let isCompletedToday = dataStore.isTrackerCompleted(
-            id: tracker.id,
-            on: currentDate
-        )
-        let completedDaysCount = dataStore.completedDaysCount(for: tracker.id)
-        let isFutureDate =
-            Calendar.current.compare(
-                currentDate,
-                to: Date(),
-                toGranularity: .day
-            ) == .orderedDescending
-
-        let viewModel = TrackerCellViewModel(
-            tracker: tracker,
-            isCompleted: isCompletedToday,
-            completedDays: completedDaysCount,
-            isCompletionEnabled: !isFutureDate
-        )
-        cell.configure(
-            with: viewModel
-        )
+        cell.configure(with: cellViewModel)
         return cell
     }
 
@@ -335,8 +318,8 @@ extension TrackersViewController: UICollectionViewDataSource {
                 return UICollectionReusableView()
             }
 
-            let categoryTitle = visibleCategories[indexPath.section]
-                .title
+            let categoryTitle = viewModel.categoryTitle(at: indexPath.section)
+
             header.configure(with: categoryTitle)
 
             return header
@@ -354,10 +337,16 @@ extension TrackersViewController: UICollectionViewDelegateFlowLayout {
         sizeForItemAt indexPath: IndexPath
     ) -> CGSize {
 
-        let params = 16 * 3
-        let availableWidth = collectionView.frame.width - CGFloat(params)
-        let cellWidth = availableWidth / CGFloat(2)
-        return CGSize(width: cellWidth, height: cellWidth * 4 / 4.5)
+        let totalHorizontalPadding =
+            Layout.horizontalInset * 2 + Layout.interitemSpacing
+            * (Layout.columnsCount - 1)
+        let availableWidth =
+            collectionView.frame.width - CGFloat(totalHorizontalPadding)
+        let cellWidth = availableWidth / Layout.columnsCount
+        return CGSize(
+            width: cellWidth,
+            height: cellWidth * Layout.cellAspectRatio
+        )
     }
 
     func collectionView(
@@ -365,7 +354,7 @@ extension TrackersViewController: UICollectionViewDelegateFlowLayout {
         layout collectionViewLayout: UICollectionViewLayout,
         minimumInteritemSpacingForSectionAt section: Int
     ) -> CGFloat {
-        return 0
+        Layout.interitemSpacing
     }
 
     func collectionView(
@@ -373,7 +362,12 @@ extension TrackersViewController: UICollectionViewDelegateFlowLayout {
         layout collectionViewLayout: UICollectionViewLayout,
         insetForSectionAt section: Int
     ) -> UIEdgeInsets {
-        UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
+        UIEdgeInsets(
+            top: 0,
+            left: Layout.horizontalInset,
+            bottom: 0,
+            right: Layout.horizontalInset
+        )
     }
 
     func collectionView(
@@ -381,14 +375,77 @@ extension TrackersViewController: UICollectionViewDelegateFlowLayout {
         layout collectionViewLayout: UICollectionViewLayout,
         referenceSizeForHeaderInSection section: Int
     ) -> CGSize {
-        CGSize(width: collectionView.frame.width, height: 48)
+        CGSize(width: collectionView.frame.width, height: Layout.headerHeight)
+    }
+}
+
+extension TrackersViewController: UICollectionViewDelegate {
+    func collectionView(
+        _ collectionView: UICollectionView,
+        contextMenuConfigurationForItemsAt indexPaths: [IndexPath],
+        point: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        guard let indexPath = indexPaths.first,
+            let cellViewModel = viewModel.cellViewModel(
+                section: indexPath.section,
+                item: indexPath.row
+            )
+        else { return nil }
+        
+        let pinTitle = cellViewModel.isPinned ? "Открепить" : "Закрепить"
+        let pinAction = UIAction(title: pinTitle) { [weak self] _ in
+            self?.viewModel.togglePin(for: cellViewModel.id)
+        }
+
+        let editAction = UIAction(title: "Редактировать") { [weak self] _ in
+            guard let self,
+                  let realCategory = self.viewModel.originalCategoryTitle(for: cellViewModel.id)
+            else { return }
+            
+            let tracker = Tracker(id: cellViewModel.id, name: cellViewModel.title, color: cellViewModel.color, emoji: cellViewModel.emoji, schedule: cellViewModel.schedule, isPinned: cellViewModel.isPinned)
+            
+            let navController = UINavigationController(rootViewController: ConfigureTrackerViewController(dataStore: self.viewModel.makeTrackerCreationDataStore(), mode: .edit(tracker: tracker, category: realCategory, countOfDays: cellViewModel.completedDays)))
+            self.present(navController,  animated: true)
+        }
+
+        let deleteAction = UIAction(title: "Удалить", attributes: .destructive)
+        { [weak self] _ in
+            self?.presentDeleteConfirmation(for: cellViewModel.id)
+        }
+        
+        return UIContextMenuConfiguration(
+            identifier: nil,
+            previewProvider: nil
+        ) { _ in
+            UIMenu(children: [pinAction, editAction, deleteAction])
+        }
     }
 
+    func collectionView(
+        _ collectionView: UICollectionView,
+        contextMenuConfiguration configuration: UIContextMenuConfiguration,
+        highlightPreviewForItemAt indexPath: IndexPath
+    ) -> UITargetedPreview? {
+        guard
+            let cell = collectionView.cellForItem(at: indexPath)
+                as? TrackersCollectionViewCell
+        else {
+            return nil
+        }
+
+        let parameters = UIPreviewParameters()
+        parameters.visiblePath = UIBezierPath(
+            roundedRect: cell.cardView.bounds,
+            cornerRadius: cell.cardView.layer.cornerRadius
+        )
+
+        return UITargetedPreview(view: cell.cardView, parameters: parameters)
+    }
 }
 
 extension TrackersViewController: UISearchResultsUpdating {
     func updateSearchResults(for searchController: UISearchController) {
-        updateVisibleTrackers()
+        viewModel.updateSearchText(searchController.searchBar.text)
     }
 }
 
@@ -396,30 +453,17 @@ extension TrackersViewController: UISearchResultsUpdating {
 
 extension TrackersViewController: TrackersCollectionViewCellDelegate {
     func didTapCompleteButton(for trackerId: UUID) {
-
-        do {
-            try dataStore.toggleRecord(for: trackerId, on: currentDate)
-        } catch {
-            assertionFailure(
-                "Failed to toggleRecord: \(error)"
-            )
-        }
-    }
-}
-
-// MARK: - TrackerDataStoreDelegate
-
-extension TrackersViewController: TrackerDataStoreDelegate {
-    func trackerDataStoreDidUpdate() {
-        updateVisibleTrackers()
+        viewModel.toggleRecord(for: trackerId)
     }
 }
 
 // MARK: - Previews
 
 #Preview("Categories") {
-    let store = TrackerDataStore(context: CoreDataStack.preview.viewContext)
-    let trackerController = TrackersViewController(dataStore: store)
+    let store = TrackerDataStore.preview
+    let trackerController = TrackersViewController(
+        viewModel: TrackersViewModel(dataStore: store)
+    )
     let navController = UINavigationController(
         rootViewController: trackerController
     )
@@ -428,9 +472,9 @@ extension TrackersViewController: TrackerDataStoreDelegate {
 }
 
 #Preview("Empty categories") {
-    let emptyStack = CoreDataStack(inMemory: true)
-    let emptyStore = TrackerDataStore(context: emptyStack.viewContext)
-    let trackerController = TrackersViewController(dataStore: emptyStore)
+    let trackerController = TrackersViewController(
+        viewModel: TrackersViewModel(dataStore: TrackerDataStore.emptyPreview)
+    )
     let navController = UINavigationController(
         rootViewController: trackerController
     )
