@@ -51,7 +51,7 @@ final class TabBarController: UITabBarController {
             selectedImage: nil
         )
 
-        let statisticsViewController = StatisticsViewController()
+        let statisticsViewController = StatisticsViewController(viewModel: StatisticsViewModel(dataStore: dataStore))
         let navStatistics = UINavigationController(
             rootViewController: statisticsViewController
         )

@@ -114,7 +114,7 @@ final class CategoryViewModel {
     private func observeStore() {
         storeObserver = NotificationCenter.default.addObserver(
             forName: .trackerDataStoreDidUpdate,
-            object: nil,
+            object: trackerStore,
             queue: .main,
             using: { [weak self] _ in
                 self?.fetchCategories()
