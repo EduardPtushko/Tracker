@@ -11,6 +11,7 @@ final class CategoryViewController: UIViewController {
 
     private enum Layout {
         static let tableTopInset: CGFloat = 24
+        static let tableHorizontalInset: CGFloat = 16
         static let tableBottomInset: CGFloat = 90
         static let buttonHorizontalInset: CGFloat = 20
         static let buttonBottomSpacing: CGFloat = 16
@@ -30,7 +31,7 @@ final class CategoryViewController: UIViewController {
     // MARK: - UI Elements
 
     private lazy var tableView: UITableView = {
-        let tableView = UITableView(frame: .zero, style: .insetGrouped)
+        let tableView = UITableView()
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.backgroundColor = .trackerWhite
         tableView.separatorStyle = .none
@@ -51,7 +52,6 @@ final class CategoryViewController: UIViewController {
     ) {
         self.viewModel = viewModel
         super.init(nibName: nil, bundle: nil)
-
     }
 
     @available(*, unavailable)
@@ -82,10 +82,9 @@ final class CategoryViewController: UIViewController {
         )
 
         view.addSubviews([tableView, emptyStateView, addCategoryButton])
-
         tableView.register(
-            CategoryTableViewCell.self,
-            forCellReuseIdentifier: CategoryTableViewCell.identifier
+            SelectionTableViewCell.self,
+            forCellReuseIdentifier: SelectionTableViewCell.identifier
         )
         tableView.delegate = self
         tableView.dataSource = self
@@ -145,7 +144,7 @@ final class CategoryViewController: UIViewController {
         let lastRow = viewModel.categories.count - 1
         for indexPath in tableView.indexPathsForVisibleRows ?? [] {
             if let cell = tableView.cellForRow(at: indexPath)
-                as? CategoryTableViewCell
+                as? SelectionTableViewCell
             {
                 cell.showSeparator(indexPath.row != lastRow)
             }
@@ -211,7 +210,14 @@ final class CategoryViewController: UIViewController {
     }
 
     private func setupConstraints() {
-        tableView.edgesToSuperview()
+        tableView.edgesToSuperview(
+            insets: UIEdgeInsets(
+                top: 0,
+                left: Layout.tableHorizontalInset,
+                bottom: 0,
+                right: Layout.tableHorizontalInset
+            )
+        )
 
         NSLayoutConstraint.activate([
             emptyStateView.centerYAnchor.constraint(
@@ -256,21 +262,23 @@ extension CategoryViewController: UITableViewDataSource {
     {
         guard
             let cell = tableView.dequeueReusableCell(
-                withIdentifier: CategoryTableViewCell.identifier,
+                withIdentifier: SelectionTableViewCell.identifier,
                 for: indexPath
-            ) as? CategoryTableViewCell
+            ) as? SelectionTableViewCell
         else {
             return UITableViewCell()
         }
+        let isFirst = indexPath.row == 0
+        let isLast = indexPath.row == viewModel.categories.count - 1
         let category = viewModel.categories[indexPath.row]
         let isSelected = viewModel.isCategorySelected(at: indexPath.row)
-        let isLastRow = indexPath.row == viewModel.categories.count - 1
 
         cell.configure(with: category, isChecked: isSelected)
-        cell.showSeparator(!isLastRow)
+        cell.showSeparator(!isLast)
+        cell.configureCorners(isFirst: isFirst, isLast: isLast)
+
         return cell
     }
-
 }
 
 // MARK: - UITableViewDataDelegate

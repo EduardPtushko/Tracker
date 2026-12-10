@@ -1,13 +1,14 @@
 //
-//  CategoryTableViewCell.swift
+//  SelectionTableViewCell.swift
 //  Tracker
 //
-//  Created by Eduard Ptushko on 26.11.2026.
+//  Created by Eduard Ptushko on 10.12.2026.
 //
+
 
 import UIKit
 
-final class CategoryTableViewCell: UITableViewCell {
+final class SelectionTableViewCell: UITableViewCell {
 
     private enum Layout {
         static let horizontalInset: CGFloat = 16
@@ -16,9 +17,10 @@ final class CategoryTableViewCell: UITableViewCell {
         static let checkImageSize: CGFloat = 24
         static let contentViewHeight: CGFloat = 75
         static let titleFontSize: CGFloat = 17
+        static let cornerRadius: CGFloat = 16
     }
 
-    static let identifier = String(describing: CategoryTableViewCell.self)
+    static let identifier = String(describing: SelectionTableViewCell.self)
 
     // MARK: - UI Elements
 
@@ -72,6 +74,8 @@ final class CategoryTableViewCell: UITableViewCell {
         titleLabel.text = nil
         checkImage.image = nil
         separatorView.isHidden = false
+        contentView.layer.cornerRadius = 0
+        contentView.layer.maskedCorners = []
     }
 
     // MARK: - Private Methods
@@ -137,14 +141,42 @@ final class CategoryTableViewCell: UITableViewCell {
 
     // MARK: - Public Methods
 
+    func configure(with title: String, isChecked: Bool = false) {
+        titleLabel.text = title
+        checkImage.image =
+            isChecked ? UIImage(systemName: SystemImage.checkmark) : nil
+    }
+
     func showSeparator(_ isVisible: Bool) {
         separatorView.isHidden = !isVisible
     }
 
-    func configure(with category: String, isChecked: Bool = false) {
-        titleLabel.text = category
-        checkImage.image =
-            isChecked ? UIImage(systemName: SystemImage.checkmark) : nil
+    func configureCorners(isFirst: Bool, isLast: Bool) {
+        contentView.layer.masksToBounds = true
+        contentView.layer.cornerRadius = Layout.cornerRadius
+
+        switch (isFirst, isLast) {
+        case (true, true):
+            contentView.layer.maskedCorners = [
+                .layerMinXMinYCorner,
+                .layerMaxXMinYCorner,
+                .layerMinXMaxYCorner,
+                .layerMaxXMaxYCorner,
+            ]
+        case (true, false):
+            contentView.layer.maskedCorners = [
+                .layerMinXMinYCorner,
+                .layerMaxXMinYCorner,
+            ]
+        case (false, true):
+            contentView.layer.maskedCorners = [
+                .layerMinXMaxYCorner,
+                .layerMaxXMaxYCorner,
+            ]
+        case (false, false):
+            contentView.layer.cornerRadius = 0
+            contentView.layer.maskedCorners = []
+        }
     }
 }
 
@@ -160,11 +192,13 @@ final class CategoryTableViewCell: UITableViewCell {
 
         override func viewDidLoad() {
             super.viewDidLoad()
+           
             tableView.register(
-                CategoryTableViewCell.self,
-                forCellReuseIdentifier: CategoryTableViewCell.identifier
+                SelectionTableViewCell.self,
+                forCellReuseIdentifier: SelectionTableViewCell.identifier
             )
             tableView.separatorStyle = .none
+            
         }
 
         override func tableView(
@@ -180,18 +214,20 @@ final class CategoryTableViewCell: UITableViewCell {
         ) -> UITableViewCell {
             guard
                 let cell = tableView.dequeueReusableCell(
-                    withIdentifier: CategoryTableViewCell.identifier,
+                    withIdentifier: SelectionTableViewCell.identifier,
                     for: indexPath
-                ) as? CategoryTableViewCell
+                ) as? SelectionTableViewCell
             else {
                 return UITableViewCell()
             }
 
             let item = items[indexPath.row]
-            let isLastRow = indexPath.row == items.count - 1
+            let isFirst = indexPath.row == 0
+            let isLast = indexPath.row == items.count - 1
 
             cell.configure(with: item.title, isChecked: item.isChecked)
-            cell.showSeparator(!isLastRow)
+            cell.showSeparator(!isLast)
+            cell.configureCorners(isFirst: isFirst, isLast: isLast)
             return cell
         }
     }

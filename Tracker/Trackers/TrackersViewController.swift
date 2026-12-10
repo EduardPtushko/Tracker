@@ -32,8 +32,8 @@ final class TrackersViewController: UIViewController {
         picker.preferredDatePickerStyle = .compact
         picker.datePickerMode = .date
         picker.addAction(
-            UIAction { [weak self] action in
-                guard let picker = action.sender as? UIDatePicker else {
+            UIAction { [weak self, weak picker] action in
+                guard let picker else {
                     return
                 }
                 self?.viewModel.updateDate(picker.date)
@@ -89,6 +89,12 @@ final class TrackersViewController: UIViewController {
         button.titleLabel?.font = .systemFont(ofSize: 17, weight: .regular)
         button.backgroundColor = .trackerBlue
         button.layer.cornerRadius = 16
+        button.addAction(
+            UIAction { [weak self] _ in
+                self?.presentTrackersFiltersScreen()
+            },
+            for: .touchUpInside
+        )
         return button
     }()
 
@@ -189,12 +195,17 @@ final class TrackersViewController: UIViewController {
 
     private func updateUI() {
         let isEmpty = !viewModel.hasAnyTrackersForSelectedDate
-        collectionView.isHidden = isEmpty
+        collectionView.isScrollEnabled = !isEmpty
         emptyStateView.isHidden = !isEmpty
-        filtersButton.isHidden = isEmpty && !viewModel.isSearchActive
+        filtersButton.isHidden = !viewModel
+            .hasTrackersForSelectedDateIgnoringFilters
+        filtersButton.setTitleColor(
+            viewModel.isFilterActive ? .trackerRed : .trackerWhite,
+            for: .normal
+        )
 
         if isEmpty {
-            if viewModel.isSearchActive {
+            if viewModel.isSearchActive || viewModel.isFilterActive {
                 emptyStateView.configure(
                     image: UIImage(resource: .nothingFoundPlaceholder),
                     text:
@@ -214,6 +225,10 @@ final class TrackersViewController: UIViewController {
         viewModel.onTrackersUpdated = { [weak self] _ in
             self?.collectionView.reloadData()
             self?.updateUI()
+        }
+
+        viewModel.onDateUpdated = { [weak self] date in
+            self?.datePicker.setDate(date, animated: true)
         }
 
         viewModel.onError = { [weak self] message in
@@ -260,6 +275,22 @@ final class TrackersViewController: UIViewController {
         )
         alert.addAction(UIAlertAction(title: "Отменить", style: .cancel))
         present(alert, animated: true)
+    }
+
+    private func presentTrackersFiltersScreen() {
+        let filterViewModel = FiltersViewModel(
+            selectedFilter: viewModel.selectedFilter
+        )
+        filterViewModel.onFilterSelected = { [weak self] filter in
+            self?.viewModel.updateFilter(filter)
+            self?.dismiss(animated: true)
+        }
+        let controller = FiltersViewController(viewModel: filterViewModel)
+
+        let navFiltersController = UINavigationController(
+            rootViewController: controller
+        )
+        present(navFiltersController, animated: true)
     }
 
 }
@@ -469,11 +500,28 @@ extension TrackersViewController: TrackersCollectionViewCellDelegate {
 
 // MARK: - Previews
 
-#Preview("Categories") {
+#Preview("Categories - Default") {
     let store = TrackerDataStore.preview
     let trackerController = TrackersViewController(
-        viewModel: TrackersViewModel(dataStore: store)
+        viewModel: TrackersViewModel(
+            dataStore: store,
+            filterStorage: MockFilterStorage(initialFilter: .allTrackers)
+        )
     )
+    let navController = UINavigationController(
+        rootViewController: trackerController
+    )
+    navController.navigationBar.prefersLargeTitles = true
+    return navController
+}
+
+#Preview("Categories - Completed Filter") {
+    let store = TrackerDataStore.preview
+    let viewModel = TrackersViewModel(
+        dataStore: store,
+        filterStorage: MockFilterStorage(initialFilter: .endedTrackers)
+    )
+    let trackerController = TrackersViewController(viewModel: viewModel)
     let navController = UINavigationController(
         rootViewController: trackerController
     )

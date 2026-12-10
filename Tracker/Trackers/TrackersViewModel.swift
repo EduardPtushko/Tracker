@@ -9,11 +9,13 @@ import Foundation
 
 final class TrackersViewModel {
     var onTrackersUpdated: Binding<Void>?
+    var onDateUpdated: Binding<Date>?
     var onError: Binding<String>?
 
     // MARK: - Private Properties
 
     private let dataStore: TrackerDataStoreProtocol
+    private let filterStorage: FilterStorageProtocol
     private var storeObserver: NSObjectProtocol?
 
     private(set) var visibleCategories: [TrackerCategory] = [] {
@@ -22,8 +24,14 @@ final class TrackersViewModel {
         }
     }
 
+    private(set) var hasTrackersForSelectedDateIgnoringFilters = false
     private(set) var currentDate: Date = Date()
     private var searchText: String = ""
+    private(set) var selectedFilter: Filter {
+        didSet {
+            filterStorage.savedFilter = selectedFilter
+        }
+    }
 
     var hasAnyTrackersForSelectedDate: Bool {
         !visibleCategories.isEmpty
@@ -33,10 +41,19 @@ final class TrackersViewModel {
         !searchText.isEmpty
     }
 
+    var isFilterActive: Bool {
+        selectedFilter.isActive
+    }
+
     // MARK: - Init
 
-    init(dataStore: TrackerDataStoreProtocol = TrackerDataStore()) {
+    init(
+        dataStore: TrackerDataStoreProtocol = TrackerDataStore(),
+        filterStorage: FilterStorageProtocol = FiltersStorage()
+    ) {
         self.dataStore = dataStore
+        self.filterStorage = filterStorage
+        self.selectedFilter = filterStorage.savedFilter
         observeTracker()
     }
 
@@ -62,6 +79,17 @@ final class TrackersViewModel {
 
     func updateDate(_ date: Date) {
         currentDate = date
+        updateVisibleTrackers()
+    }
+
+    func updateFilter(_ filter: Filter) {
+        selectedFilter = filter
+        if selectedFilter == .trackersForToday {
+            let today = Date()
+            currentDate = today
+            onDateUpdated?(today)
+        }
+
         updateVisibleTrackers()
     }
 
@@ -106,11 +134,16 @@ final class TrackersViewModel {
         return visibleCategories[section].title
     }
 
-    func trackerForEditing(id: UUID) -> (tracker: Tracker, category: String, completedDaysCount: Int)? {
+    func trackerForEditing(id: UUID) -> (
+        tracker: Tracker, category: String, completedDaysCount: Int
+    )? {
         for category in dataStore.fetchCategories() {
             if let tracker = category.trackers.first(where: { $0.id == id }) {
                 let days = dataStore.completedDaysCount(for: id)
-                return (tracker: tracker, category: category.title, completedDaysCount: days)
+                return (
+                    tracker: tracker, category: category.title,
+                    completedDaysCount: days
+                )
             }
         }
         return nil
@@ -165,9 +198,11 @@ final class TrackersViewModel {
         guard let weekDay = WeekDay(rawValue: weekday) else { return }
 
         var pinnedTrackers: [Tracker] = []
+        var anyTrackerForDate = false
 
         let regularCategories = allCategories.compactMap { category in
             let filteredTrackers = category.trackers.filter { tracker in
+
                 let matchesDate: Bool
 
                 if let schedule = tracker.schedule {
@@ -183,11 +218,33 @@ final class TrackersViewModel {
                     matchesDate = isCompletedOnSelectedDate || !isCompletedEver
                 }
 
+                if matchesDate {
+                    anyTrackerForDate = true
+                }
+
+                let matchedFilter: Bool
+                switch selectedFilter {
+                case .allTrackers, .trackersForToday:
+                    matchedFilter = true
+                case .endedTrackers:
+                    matchedFilter = dataStore.isTrackerCompleted(
+                        id: tracker.id,
+                        on: currentDate
+                    )
+                case .notEndedTrackers:
+                    matchedFilter = !dataStore.isTrackerCompleted(
+                        id: tracker.id,
+                        on: currentDate
+                    )
+                }
+
                 let matchesSearch =
                     searchText.isEmpty
                     || tracker.name.lowercased().contains(searchText)
 
-                guard matchesDate && matchesSearch else { return false }
+                guard matchesDate && matchesSearch && matchedFilter else {
+                    return false
+                }
 
                 if tracker.isPinned {
                     pinnedTrackers.append(tracker)
@@ -205,6 +262,8 @@ final class TrackersViewModel {
                 )
         }
 
+        hasTrackersForSelectedDateIgnoringFilters = anyTrackerForDate
+
         if pinnedTrackers.isEmpty {
             visibleCategories = regularCategories
         } else {
@@ -214,6 +273,5 @@ final class TrackersViewModel {
             )
             visibleCategories = [pinnedCategory] + regularCategories
         }
-
     }
 }
