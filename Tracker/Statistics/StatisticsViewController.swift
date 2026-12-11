@@ -12,6 +12,7 @@ final class StatisticsViewController: UIViewController {
     private enum Layout {
         static let tableTopInset: CGFloat = 24
         static let tableBottomInset: CGFloat = 90
+        static let tableHorizontalInset: CGFloat = 16
         static let emptyStateHorizontalInset: CGFloat = 16
     }
 
@@ -28,6 +29,7 @@ final class StatisticsViewController: UIViewController {
         tableView.backgroundColor = .trackerWhite
         tableView.separatorStyle = .none
         tableView.allowsSelection = false
+        tableView.isScrollEnabled = false
         tableView.contentInset = UIEdgeInsets(
             top: 0,
             left: 0,
@@ -51,7 +53,7 @@ final class StatisticsViewController: UIViewController {
     required init?(coder: NSCoder) {
         nil
     }
-    
+
     // MARK: - Lifecycles
 
     override func viewDidLoad() {
@@ -63,7 +65,7 @@ final class StatisticsViewController: UIViewController {
     }
 
     // MARK: - Private Methods
-    
+
     private func setupBindings() {
         viewModel.dataStoreChanged = { [weak self] _ in
             self?.updateUI()
@@ -100,7 +102,14 @@ final class StatisticsViewController: UIViewController {
     }
 
     private func setupConstraints() {
-        tableView.edgesToSuperview()
+        tableView.edgesToSuperview(
+            insets: UIEdgeInsets(
+                top: 0,
+                left: Layout.tableHorizontalInset,
+                bottom: 0,
+                right: Layout.tableHorizontalInset
+            )
+        )
 
         NSLayoutConstraint.activate([
             emptyStateView.centerYAnchor.constraint(

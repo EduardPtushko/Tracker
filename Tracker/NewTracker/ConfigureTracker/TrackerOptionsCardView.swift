@@ -74,7 +74,7 @@ final class TrackerOptionsCardView: UIView {
 
     private func setupView() {
         translatesAutoresizingMaskIntoConstraints = false
-        backgroundColor = .trackerBackgroundDay
+        backgroundColor = .trackerBackground
         layer.cornerRadius = Layout.cornerRadius
         layer.masksToBounds = true
 

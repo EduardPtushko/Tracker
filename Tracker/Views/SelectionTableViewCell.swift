@@ -83,7 +83,7 @@ final class SelectionTableViewCell: UITableViewCell {
     private func setupView() {
         selectionStyle = .none
         backgroundColor = .clear
-        contentView.backgroundColor = .trackerBackgroundDay
+        contentView.backgroundColor = .trackerBackground
         contentView.addSubviews([titleLabel, checkImage, separatorView])
     }
 
@@ -232,5 +232,5 @@ final class SelectionTableViewCell: UITableViewCell {
         }
     }
 
-    return PreviewTableViewController(style: .insetGrouped)
+    return PreviewTableViewController(style: .plain)
 }

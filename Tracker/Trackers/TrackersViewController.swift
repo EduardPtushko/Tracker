@@ -85,7 +85,7 @@ final class TrackersViewController: UIViewController {
         let button = UIButton(type: .system)
         button.translatesAutoresizingMaskIntoConstraints = false
         button.setTitle("Фильтры", for: .normal)
-        button.setTitleColor(.trackerWhite, for: .normal)
+        button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = .systemFont(ofSize: 17, weight: .regular)
         button.backgroundColor = .trackerBlue
         button.layer.cornerRadius = 16
@@ -200,7 +200,7 @@ final class TrackersViewController: UIViewController {
         filtersButton.isHidden = !viewModel
             .hasTrackersForSelectedDateIgnoringFilters
         filtersButton.setTitleColor(
-            viewModel.isFilterActive ? .trackerRed : .trackerWhite,
+            viewModel.isFilterActive ? .trackerRed : .white,
             for: .normal
         )
 

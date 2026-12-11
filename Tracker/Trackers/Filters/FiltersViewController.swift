@@ -21,6 +21,7 @@ final class FiltersViewController: UIViewController {
         let tableView = UITableView(frame: .zero, style: .plain)
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.backgroundColor = .trackerWhite
+        tableView.isScrollEnabled = false
         tableView.separatorStyle = .none
         tableView.contentInset = UIEdgeInsets(
             top: Layout.tableTopInset,
@@ -97,7 +98,7 @@ extension FiltersViewController: UITableViewDataSource {
         let isLast = viewModel.allFiltersCount - 1 == indexPath.row
         let filter = viewModel.titleForCell(at: indexPath.row)
         let isSelected = viewModel.isFilterSelected(at: indexPath.row)
-        print(filter)
+
         cell.configure(with: filter, isChecked: isSelected)
         cell.showSeparator(!isLast)
         cell.configureCorners(isFirst: isFirst, isLast: isLast)

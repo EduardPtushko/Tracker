@@ -5,6 +5,7 @@
 //  Created by Eduard Ptushko on 08.12.2026.
 //
 
+import SwiftUI
 import UIKit
 
 final class StatisticsTableViewCell: UITableViewCell {
@@ -13,7 +14,7 @@ final class StatisticsTableViewCell: UITableViewCell {
         static let horizontalInset: CGFloat = 12
         static let topInset: CGFloat = 12
         static let bottomInset: CGFloat = 12
-        static let cardHorizontalMargin: CGFloat = 16
+        static let cardHorizontalMargin: CGFloat = 0
         static let cardBottomSpacing: CGFloat = 12
         static let cardHeight: CGFloat = 90
         static let cornerRadius: CGFloat = 16
@@ -28,11 +29,6 @@ final class StatisticsTableViewCell: UITableViewCell {
 
     private let gradientLayer: CAGradientLayer = {
         let layer = CAGradientLayer()
-        layer.colors = [
-            UIColor(resource: .gradientRed).cgColor,
-            UIColor(resource: .gradientGreen).cgColor,
-            UIColor(resource: .gradientBlue).cgColor,
-        ]
         layer.startPoint = CGPoint(x: 0.0, y: 0.5)
         layer.endPoint = CGPoint(x: 1.0, y: 0.5)
         return layer
@@ -120,6 +116,21 @@ final class StatisticsTableViewCell: UITableViewCell {
 
         contentView.addSubview(cardView)
         cardView.addSubviews([countLabel, titleLabel])
+
+        updateGradientColors()
+
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
+            (self: Self, _) in
+            self.updateGradientColors()
+        }
+    }
+
+    private func updateGradientColors() {
+        gradientLayer.colors = [
+            UIColor.gradientRed.cgColor,
+            UIColor.gradientGreen.cgColor,
+            UIColor.gradientBlue.cgColor,
+        ]
     }
 
     private func updateGradientBorder() {
@@ -194,31 +205,57 @@ final class StatisticsTableViewCell: UITableViewCell {
     }
 }
 
-// MARK: - Preview
+// MARK: - Previews
 
 #Preview {
-    final class PreviewTableViewController: UITableViewController {
+    final class PreviewContainerViewController: UIViewController,
+        UITableViewDataSource
+    {
         private let viewModel = StatisticsViewModel()
 
-        override func viewDidLoad() {
-            super.viewDidLoad()
-            tableView.register(
+        private lazy var tableView: UITableView = {
+            let table = UITableView(frame: .zero, style: .plain)
+            table.translatesAutoresizingMaskIntoConstraints = false
+            table.register(
                 StatisticsTableViewCell.self,
                 forCellReuseIdentifier: StatisticsTableViewCell.identifier
             )
+            table.dataSource = self
+            table.separatorStyle = .none
+            table.backgroundColor = .trackerWhite
+            return table
+        }()
 
-            tableView.separatorStyle = .none
-            tableView.backgroundColor = .trackerWhite
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.backgroundColor = .trackerWhite
+            view.addSubview(tableView)
+
+            NSLayoutConstraint.activate([
+                tableView.topAnchor.constraint(
+                    equalTo: view.safeAreaLayoutGuide.topAnchor,
+                    constant: 24
+                ),
+                tableView.leadingAnchor.constraint(
+                    equalTo: view.leadingAnchor,
+                    constant: 16
+                ),
+                tableView.trailingAnchor.constraint(
+                    equalTo: view.trailingAnchor,
+                    constant: -16
+                ),
+                tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            ])
         }
 
-        override func tableView(
+        func tableView(
             _ tableView: UITableView,
             numberOfRowsInSection section: Int
         ) -> Int {
             viewModel.indicatorsCount
         }
 
-        override func tableView(
+        func tableView(
             _ tableView: UITableView,
             cellForRowAt indexPath: IndexPath
         ) -> UITableViewCell {
@@ -233,10 +270,19 @@ final class StatisticsTableViewCell: UITableViewCell {
 
             let item = viewModel.makeForCell(index: indexPath.row)
             cell.configure(with: item.0, titleText: item.1)
-
             return cell
         }
     }
 
-    return PreviewTableViewController(style: .plain)
+    return PreviewContainerViewController()
+}
+
+#Preview("Single Cell") {
+    ViewPreview {
+        let cell = StatisticsTableViewCell()
+        cell.configure(with: "6", titleText: "Лучший период")
+        return cell
+    }
+    .frame(height: 102)
+    .padding(.horizontal, 16)
 }

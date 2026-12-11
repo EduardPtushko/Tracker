@@ -86,6 +86,7 @@ final class ConfigureTrackerViewController: UIViewController {
     private enum Layout {
         static let contentSpacing: CGFloat = 24
         static let contentVerticalInset: CGFloat = 24
+        static let contentHorizontalInset: CGFloat = 16
         static let buttonsSpacing: CGFloat = 8
         static let buttonsHeight: CGFloat = 60
         static let buttonsHorizontalInset: CGFloat = 20
@@ -216,6 +217,8 @@ final class ConfigureTrackerViewController: UIViewController {
     }
 
     private func setupConstraints() {
+
+        
         NSLayoutConstraint.activate([
             buttonsStack.bottomAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.bottomAnchor,
@@ -258,6 +261,11 @@ final class ConfigureTrackerViewController: UIViewController {
             contentStack.widthAnchor.constraint(
                 equalTo: scrollView.frameLayoutGuide.widthAnchor
             ),
+            
+            nameInputView.leadingAnchor.constraint(equalTo: contentStack.leadingAnchor, constant: Layout.contentHorizontalInset),
+            nameInputView.trailingAnchor.constraint(equalTo: contentStack.trailingAnchor, constant: -Layout.contentHorizontalInset),
+            optionsCardView.leadingAnchor.constraint(equalTo: contentStack.leadingAnchor, constant: Layout.contentHorizontalInset),
+            optionsCardView.trailingAnchor.constraint(equalTo: contentStack.trailingAnchor, constant: -Layout.contentHorizontalInset)
         ])
     }
 

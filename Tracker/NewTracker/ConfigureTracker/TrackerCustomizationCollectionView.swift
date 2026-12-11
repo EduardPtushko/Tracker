@@ -109,7 +109,13 @@ final class TrackerCustomizationCollectionView: UICollectionView {
     
     func select(emoji: String, color: UIColor) {
         selectedEmojiIndex = emojis.firstIndex(of: emoji)
-        selectedColorIndex = colors.firstIndex(of: color)
+        
+        let targetHex = UIColorMarshalling.hexString(from: color)
+        selectedColorIndex = colors.firstIndex {
+            UIColorMarshalling.hexString(from: $0) == targetHex
+        }
+        
+        reloadData()
     }
 
 }
