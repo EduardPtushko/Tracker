@@ -8,7 +8,6 @@
 import SwiftUI
 import UIKit
 
-
 protocol TrackersCollectionViewCellDelegate: AnyObject {
     func didTapCompleteButton(for trackerId: UUID)
 }
@@ -81,8 +80,14 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
     private lazy var pinImage: UIImageView = {
         let imageView = UIImageView()
         imageView.translatesAutoresizingMaskIntoConstraints = false
-        let config = UIImage.SymbolConfiguration(pointSize: 12, weight: .regular)
-        imageView.image = UIImage(systemName: SystemImage.pin, withConfiguration: config)
+        let config = UIImage.SymbolConfiguration(
+            pointSize: 12,
+            weight: .regular
+        )
+        imageView.image = UIImage(
+            systemName: SystemImage.pinFill,
+            withConfiguration: config
+        )
         imageView.tintColor = .trackerWhite
         imageView.contentMode = .center
         imageView.isHidden = true
@@ -164,7 +169,7 @@ final class TrackersCollectionViewCell: UICollectionViewCell {
         cardView.backgroundColor = viewModel.color
         emojiLabel.text = viewModel.emoji
         titleLabel.text = viewModel.title
-    
+
         pinImage.isHidden = !viewModel.isPinned
         plusButton.backgroundColor = viewModel.color
         countLabel.text = viewModel.completedDaysText

@@ -268,7 +268,7 @@ final class TrackersViewModel {
             visibleCategories = regularCategories
         } else {
             let pinnedCategory = TrackerCategory(
-                title: "Закрепленные",
+                title: L10n.Trackers.pinned,
                 trackers: pinnedTrackers
             )
             visibleCategories = [pinnedCategory] + regularCategories

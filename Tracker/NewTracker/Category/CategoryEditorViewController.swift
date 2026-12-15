@@ -24,9 +24,9 @@ final class CategoryEditorViewController: UIViewController {
 
     private lazy var nameInputView = TrackerNameInputView(
         placeholder: isEditingMode
-            ? "Редактирование категории" : "Введите название категории"
+            ? L10n.Category.editPlaceholder : L10n.Category.newPlaceholder
     )
-    private let readyButton = TrackerButton(title: "Готово")
+    private let readyButton = TrackerButton(title: L10n.Common.done)
 
     // MARK: - Properties
 
@@ -91,11 +91,11 @@ final class CategoryEditorViewController: UIViewController {
 
     private func showSaveError(_ error: Error) {
         let alert = UIAlertController(
-            title: "Ошибка",
+            title: L10n.Common.error,
             message: error.localizedDescription,
             preferredStyle: .alert
         )
-        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        alert.addAction(UIAlertAction(title: L10n.Common.ok, style: .default))
         present(alert, animated: true)
 
     }
@@ -110,7 +110,7 @@ final class CategoryEditorViewController: UIViewController {
     }
 
     private func setupView() {
-        title = isEditingMode ? "Редактирование категории" : "Новая категория"
+        title = isEditingMode ? L10n.Category.editTitle : L10n.Category.newTitle
         view.backgroundColor = .systemBackground
         readyButton.isEnabled = !trimmedText.isEmpty
         view.addSubviews([nameInputView, readyButton])

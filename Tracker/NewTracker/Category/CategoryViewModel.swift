@@ -94,7 +94,6 @@ final class CategoryViewModel {
             selectedCategory = trimmedTitle
             onCategoryStateChanged?(.reload)
         }
-
     }
 
     func isCategorySelected(at index: Int) -> Bool {

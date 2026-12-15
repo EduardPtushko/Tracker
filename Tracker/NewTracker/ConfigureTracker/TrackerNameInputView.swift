@@ -41,7 +41,7 @@ final class TrackerNameInputView: UIView {
         textField.clearButtonMode = .whileEditing
         textField.returnKeyType = .done
         textField.attributedPlaceholder = NSAttributedString(
-            string: "Введите название тракера",
+            string: L10n.ConfigureTracker.defaultPlaceholder,
             attributes: [
                 .foregroundColor: UIColor.trackerGray
             ]
@@ -60,7 +60,7 @@ final class TrackerNameInputView: UIView {
     private lazy var errorLabel: UILabel = {
         let label = UILabel()
         label.translatesAutoresizingMaskIntoConstraints = false
-        label.text = "Ограничение \(Constants.characterLimit) символов"
+        label.text = L10n.ConfigureTracker.limitError(Constants.characterLimit)
         label.textColor = .trackerRed
         label.font = .systemFont(
             ofSize: Constants.errorFontSize,
@@ -84,7 +84,7 @@ final class TrackerNameInputView: UIView {
     // MARK: - Init
 
     // MARK: - Init
-    init(placeholder: String? = "Введите название трекера") {
+    init(placeholder: String? = L10n.ConfigureTracker.defaultPlaceholder) {
         super.init(frame: .zero)
         textField.placeholder = placeholder
         setupView()
@@ -96,7 +96,7 @@ final class TrackerNameInputView: UIView {
     }
 
     // MARK: - Public Methods
-    
+
     func setText(_ text: String?) {
         textField.text = text
     }

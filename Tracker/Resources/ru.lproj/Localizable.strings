@@ -1,0 +1,92 @@
+/* 
+  Localizable.strings
+  Tracker
+
+  Created by Eduard Ptushko on 14.12.2026.
+  
+*/
+
+/* Common */
+"common.error" = "Ошибка";
+"common.ok" = "ОК";
+"common.delete" = "Удалить";
+"common.cancel" = "Отменить";
+"common.edit" = "Редактировать";
+"common.done" = "Готово";
+"common.save" = "Сохранить";
+"common.create" = "Создать";
+
+/* Trackers */
+"trackers.title" = "Трекеры";
+"trackers.search" = "Поиск";
+"trackers.pinned" = "Закрепленные";
+"trackers.emptySearch" = "Ничего не найдено";
+"trackers.emptyState" = "Что будем отслеживать?";
+"trackers.deleteConfirmation" = "Уверены, что хотите удалить трекер?";
+"trackers.unpinTitle" = "Открепить";
+"trackers.pinTitle" = "Закрепить";
+
+/* Category */
+"category.title" = "Категория";
+"category.editTitle" = "Редактирование категории";
+"category.newTitle" = "Новая категория";
+"category.newPlaceholder" = "Введите название категории";
+"category.editPlaceholder" = "Редактирование категории";
+"category.addTitle" = "Добавить категорию";
+"category.emptyState" = "Привычки и события можно объединить по смыслу";
+"category.message" = "Эта категория точно не нужна?";
+
+/* ConfigureTracker */
+"configureTracker.newHabitTitle" = "Новая привычка";
+"configureTracker.newEventTitle" = "Новое нерегулярное событие";
+"configureTracker.editHabitTitle" = "Редактирование привычки";
+"configureTracker.editEventTitle" = "Редактирование нерегулярного события";
+"configureTracker.emoji" = "Emoji";
+"configureTracker.color" = "Цвет";
+"configureTracker.limitError" = "Ограничение %d символов";
+"configureTracker.defaultPaceholder" = "Введите название трекера";
+
+/* Schedule */
+"schedule.title" = "Расписание";
+
+/* TrackerType */
+"trackerType.title" = "Создание трекера";
+"trackerType.habitTitle" = "Привычка";
+"trackerType.irregularEventTitle" = "Нерегулярное событие";
+
+/* Statistics */
+"statistics.title" = "Статистика";
+"statistics.emptyState" = "Анализировать пока нечего";
+"statistics.bestPeriod" = "Лучший период";
+"statistics.perfectDays" = "Идеальные дни";
+"statistics.completed" = "Трекеров завершено";
+"statistics.average" = "Среднее значение";
+
+/* Onboarding */
+"onboarding.page1.title" = "Отслеживайте только то, что хотите";
+"onboarding.page2.title" = "Даже если это не литры воды и йога";
+"onboarding.page3.title" = "Вот это технологии!";
+
+/* Weekdays (Full & Short) */
+"weekday.monday" = "Понедельник";
+"weekday.tuesday" = "Вторник";
+"weekday.wednesday" = "Среда";
+"weekday.thursday" = "Четверг";
+"weekday.friday" = "Пятница";
+"weekday.saturday" = "Суббота";
+"weekday.sunday" = "Воскресенье";
+
+"weekday.short.monday" = "Пн";
+"weekday.short.tuesday" = "Вт";
+"weekday.short.wednesday" = "Ср";
+"weekday.short.thursday" = "Чт";
+"weekday.short.friday" = "Пт";
+"weekday.short.saturday" = "Сб";
+"weekday.short.sunday" = "Вс";
+
+/* Filters */
+"filters.title" = "Filters";
+"filters.allTrackers" = "All trackers";
+"filters.todayTrackers" = "Trackers for today";
+"filters.completed" = "Completed";
+"filters.uncompleted" = "Uncompleted";

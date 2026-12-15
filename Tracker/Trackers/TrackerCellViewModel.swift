@@ -34,26 +34,8 @@ struct TrackerCellViewModel {
         self.isCompleted = isCompleted
         self.isCompletionEnabled = isCompletionEnabled
     }
-    
+
     var completedDaysText: String {
-        Self.formatDaysString(for: completedDays)
-    }
-
-    private static func formatDaysString(for days: Int) -> String {
-        let remainder10 = days % 10
-        let remainder100 = days % 100
-
-        if remainder100 >= 11 && remainder100 <= 19 {
-            return "\(days) дней"
-        }
-
-        switch remainder10 {
-        case 1:
-            return "\(days) день"
-        case 2, 3, 4:
-            return "\(days) дня"
-        default:
-            return "\(days) дней"
-        }
+        L10n.Trackers.daysCount(completedDays)
     }
 }

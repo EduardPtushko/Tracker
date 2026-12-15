@@ -27,7 +27,9 @@ final class ScheduleViewController: UIViewController {
 
     // MARK: - Properties
 
-    private let daysOfWeek: [WeekDay] = [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday]
+    private let daysOfWeek: [WeekDay] = [
+        .monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday,
+    ]
     private var scheduledDays: Set<WeekDay> = []
     weak var delegate: ScheduleViewControllerDelegate?
 
@@ -44,7 +46,7 @@ final class ScheduleViewController: UIViewController {
         return tableView
     }()
 
-    private let readyButton = TrackerButton(title: "Готово")
+    private let readyButton = TrackerButton(title: L10n.Common.done)
 
     // MARK: - Init
 
@@ -75,7 +77,7 @@ final class ScheduleViewController: UIViewController {
 
     private func setupView() {
         view.backgroundColor = .systemBackground
-        title = "Расписание"
+        title = L10n.Schedule.title
         view.addSubviews([tableView, readyButton])
 
         tableView.dataSource = self

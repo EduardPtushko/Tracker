@@ -74,14 +74,14 @@ final class StatisticsViewController: UIViewController {
 
     private func setupView() {
         view.backgroundColor = .trackerWhite
-        title = "Статистика"
+        title = L10n.Statistics.title
         navigationController?.navigationBar.prefersLargeTitles = true
         navigationItem.largeTitleDisplayMode = .automatic
 
         emptyStateView.translatesAutoresizingMaskIntoConstraints = false
         emptyStateView.configure(
             image: UIImage(resource: .noneOfStatistics),
-            text: "Анализировать пока нечего"
+            text: L10n.Statistics.emptyState
         )
 
         view.addSubviews([tableView, emptyStateView])

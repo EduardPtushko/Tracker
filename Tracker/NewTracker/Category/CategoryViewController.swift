@@ -26,7 +26,7 @@ final class CategoryViewController: UIViewController {
 
     private let viewModel: CategoryViewModel
     private let emptyStateView = EmptyStateView()
-    private let addCategoryButton = TrackerButton(title: "Добавить категорию")
+    private let addCategoryButton = TrackerButton(title: L10n.Category.addTitle)
 
     // MARK: - UI Elements
 
@@ -74,11 +74,11 @@ final class CategoryViewController: UIViewController {
 
     private func setupView() {
         view.backgroundColor = .trackerWhite
-        title = "Категория"
+        title = L10n.Category.title
         emptyStateView.translatesAutoresizingMaskIntoConstraints = false
         emptyStateView.configure(
             image: UIImage(resource: .emptyListPlaceholder),
-            text: "Привычки и события можно объединить по смыслу"
+            text: L10n.Category.emptyState
         )
 
         view.addSubviews([tableView, emptyStateView, addCategoryButton])
@@ -175,30 +175,34 @@ final class CategoryViewController: UIViewController {
     private func presentDeleteConfirmation(for category: String) {
         let alert = UIAlertController(
             title: nil,
-            message: "Эта категория точно не нужна?",
+            message: L10n.Category.message,
             preferredStyle: .actionSheet
         )
         alert.addAction(
             UIAlertAction(
-                title: "Удалить",
+                title: L10n.Common.delete,
                 style: .destructive,
                 handler: { [weak self] _ in
                     self?.viewModel.deleteCategory(for: category)
                 }
             )
         )
-        alert.addAction(UIAlertAction(title: "Отменить", style: .cancel))
+        alert.addAction(
+            UIAlertAction(title: L10n.Common.cancel, style: .cancel)
+        )
         present(alert, animated: true)
     }
 
     private func showErrorAlert(message: String) {
         DispatchQueue.main.async { [weak self] in
             let alert = UIAlertController(
-                title: "Ошибка",
+                title: L10n.Common.error,
                 message: message,
                 preferredStyle: .alert
             )
-            alert.addAction(UIAlertAction(title: "ОК", style: .default))
+            alert.addAction(
+                UIAlertAction(title: L10n.Common.ok, style: .default)
+            )
             self?.present(alert, animated: true)
         }
     }
@@ -303,12 +307,13 @@ extension CategoryViewController: UITableViewDelegate {
             identifier: indexPath as NSCopying,
             previewProvider: nil
         ) { [weak self] _ in
-            let editAction = UIAction(title: "Редактировать") { [weak self] _ in
+            let editAction = UIAction(title: L10n.Common.edit) {
+                [weak self] _ in
                 self?.presentCategoryEditor(editing: category)
             }
 
             let deleteAction = UIAction(
-                title: "Удалить",
+                title: L10n.Common.delete,
                 attributes: .destructive
             ) { [weak self] _ in
                 self?.presentDeleteConfirmation(for: category)

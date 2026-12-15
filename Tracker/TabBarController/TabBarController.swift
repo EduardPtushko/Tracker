@@ -46,17 +46,19 @@ final class TabBarController: UITabBarController {
             rootViewController: trackersViewController
         )
         navTrackers.tabBarItem = UITabBarItem(
-            title: "Трекеры",
+            title: L10n.Trackers.title,
             image: UIImage(resource: .tabTrackers),
             selectedImage: nil
         )
 
-        let statisticsViewController = StatisticsViewController(viewModel: StatisticsViewModel(dataStore: dataStore))
+        let statisticsViewController = StatisticsViewController(
+            viewModel: StatisticsViewModel(dataStore: dataStore)
+        )
         let navStatistics = UINavigationController(
             rootViewController: statisticsViewController
         )
         navStatistics.tabBarItem = UITabBarItem(
-            title: "Статистика",
+            title: L10n.Statistics.title,
             image: UIImage(resource: .tabStatistics),
             selectedImage: nil
         )

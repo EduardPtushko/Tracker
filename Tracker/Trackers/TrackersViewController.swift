@@ -47,7 +47,7 @@ final class TrackersViewController: UIViewController {
         let controller = UISearchController(searchResultsController: nil)
         controller.searchResultsUpdater = self
         controller.obscuresBackgroundDuringPresentation = false
-        controller.searchBar.placeholder = "Поиск"
+        controller.searchBar.placeholder = L10n.Trackers.search
         return controller
     }()
 
@@ -84,7 +84,7 @@ final class TrackersViewController: UIViewController {
     private lazy var filtersButton: UIButton = {
         let button = UIButton(type: .system)
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.setTitle("Фильтры", for: .normal)
+        button.setTitle(L10n.Filters.title, for: .normal)
         button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = .systemFont(ofSize: 17, weight: .regular)
         button.backgroundColor = .trackerBlue
@@ -139,7 +139,7 @@ final class TrackersViewController: UIViewController {
     }
 
     private func setupNavigationBar() {
-        title = "Трекеры"
+        title = L10n.Trackers.title
         navigationController?.navigationBar.prefersLargeTitles = true
         navigationItem.searchController = searchController
         navigationItem.hidesSearchBarWhenScrolling = false
@@ -209,13 +209,13 @@ final class TrackersViewController: UIViewController {
                 emptyStateView.configure(
                     image: UIImage(resource: .nothingFoundPlaceholder),
                     text:
-                        "Ничего не найдено"
+                        L10n.Trackers.emptySearch
                 )
             } else {
                 emptyStateView.configure(
                     image: UIImage(resource: .emptyListPlaceholder),
                     text:
-                        "Что будем отслеживать?"
+                        L10n.Trackers.emptyState
                 )
             }
         }
@@ -238,11 +238,11 @@ final class TrackersViewController: UIViewController {
 
     private func showErrorAlert(message: String) {
         let alert = UIAlertController(
-            title: "Ошибка",
+            title: L10n.Common.error,
             message: message,
             preferredStyle: .alert
         )
-        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        alert.addAction(UIAlertAction(title: L10n.Common.ok, style: .default))
         present(alert, animated: true)
     }
 
@@ -260,20 +260,22 @@ final class TrackersViewController: UIViewController {
 
         let alert = UIAlertController(
             title: nil,
-            message: "Уверены что хотите удалить трекер?",
+            message: L10n.Trackers.deleteConfirmation,
             preferredStyle: .actionSheet
         )
 
         alert.addAction(
             UIAlertAction(
-                title: "Удалить",
+                title: L10n.Common.delete,
                 style: .destructive,
                 handler: { [weak self] _ in
                     self?.viewModel.deleteTracker(with: trackerId)
                 }
             )
         )
-        alert.addAction(UIAlertAction(title: "Отменить", style: .cancel))
+        alert.addAction(
+            UIAlertAction(title: L10n.Common.cancel, style: .cancel)
+        )
         present(alert, animated: true)
     }
 
@@ -424,12 +426,14 @@ extension TrackersViewController: UICollectionViewDelegate {
             )
         else { return nil }
 
-        let pinTitle = cellViewModel.isPinned ? "Открепить" : "Закрепить"
+        let pinTitle =
+            cellViewModel.isPinned
+            ? L10n.Trackers.unpinTitle : L10n.Trackers.pinTitle
         let pinAction = UIAction(title: pinTitle) { [weak self] _ in
             self?.viewModel.togglePin(for: cellViewModel.id)
         }
 
-        let editAction = UIAction(title: "Редактировать") { [weak self] _ in
+        let editAction = UIAction(title: L10n.Common.edit) { [weak self] _ in
             guard let self,
                 let edit = self.viewModel.trackerForEditing(
                     id: cellViewModel.id
@@ -449,8 +453,10 @@ extension TrackersViewController: UICollectionViewDelegate {
             self.present(navController, animated: true)
         }
 
-        let deleteAction = UIAction(title: "Удалить", attributes: .destructive)
-        { [weak self] _ in
+        let deleteAction = UIAction(
+            title: L10n.Common.delete,
+            attributes: .destructive
+        ) { [weak self] _ in
             self?.presentDeleteConfirmation(for: cellViewModel.id)
         }
 

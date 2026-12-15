@@ -15,10 +15,10 @@ enum Filter: Int, CaseIterable {
 
     var title: String {
         switch self {
-        case .allTrackers: "Все трекеры"
-        case .trackersForToday: "Трекеры на сегодня"
-        case .endedTrackers: "Завершенные"
-        case .notEndedTrackers: "Не завершенные"
+        case .allTrackers: L10n.Filters.allTrackers
+        case .trackersForToday: L10n.Filters.todayTrackers
+        case .endedTrackers: L10n.Filters.completed
+        case .notEndedTrackers: L10n.Filters.uncompleted
         }
     }
 

@@ -35,8 +35,8 @@ final class TrackerCustomizationCollectionView: UICollectionView {
 
         var title: String {
             switch self {
-            case .emoji: "Emoji"
-            case .colors: "Цвет"
+            case .emoji: L10n.ConfigureTracker.emoji
+            case .colors: L10n.ConfigureTracker.color
             }
         }
     }
@@ -106,15 +106,15 @@ final class TrackerCustomizationCollectionView: UICollectionView {
         delegate = self
         dataSource = self
     }
-    
+
     func select(emoji: String, color: UIColor) {
         selectedEmojiIndex = emojis.firstIndex(of: emoji)
-        
+
         let targetHex = UIColorMarshalling.hexString(from: color)
         selectedColorIndex = colors.firstIndex {
             UIColorMarshalling.hexString(from: $0) == targetHex
         }
-        
+
         reloadData()
     }
 

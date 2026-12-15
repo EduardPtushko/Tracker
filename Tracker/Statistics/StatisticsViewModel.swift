@@ -17,10 +17,10 @@ final class StatisticsViewModel {
 
         var title: String {
             switch self {
-            case .bestPeriod: "Лучший период"
-            case .perfectDay: "Идеальные дни"
-            case .finishedTrackers: "Трекеров завершено"
-            case .averageCount: "Среднее значение"
+            case .bestPeriod: L10n.Statistics.bestPeriod
+            case .perfectDay: L10n.Statistics.perfectDays
+            case .finishedTrackers: L10n.Statistics.completed
+            case .averageCount: L10n.Statistics.average
             }
         }
     }
