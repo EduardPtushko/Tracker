@@ -24,12 +24,12 @@ final class OnboardingViewController: UIPageViewController {
     private let onboardingPages = [
         OnboardingPage(
             image: .onboardingFirstPage,
-            title: "Отслеживайте только то, что хотите"
+            title: L10n.Onboarding.page1Title
 
         ),
         OnboardingPage(
             image: .onboardingSecondPage,
-            title: "Даже если это не литры воды и йога"
+            title: L10n.Onboarding.page2Title
         ),
     ]
 
@@ -39,7 +39,9 @@ final class OnboardingViewController: UIPageViewController {
 
     // MARK: - UI Elements
 
-    private lazy var pageButton = TrackerButton(title: "Вот это технологии!")
+    private lazy var pageButton = TrackerButton(
+        title: L10n.Onboarding.buttonTitle
+    )
 
     lazy var pageControl: UIPageControl = {
         let pageControl = UIPageControl()
@@ -158,7 +160,7 @@ extension OnboardingViewController: UIPageViewControllerDataSource {
 
 extension OnboardingViewController: UIPageViewControllerDelegate {
     func pageViewController(
-    _ pageViewController: UIPageViewController,
+        _ pageViewController: UIPageViewController,
         didFinishAnimating finished: Bool,
         previousViewControllers: [UIViewController],
         transitionCompleted completed: Bool

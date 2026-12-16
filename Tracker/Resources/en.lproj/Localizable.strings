@@ -65,7 +65,7 @@
 /* Onboarding */
 "onboarding.page1.title" = "Track only what you want";
 "onboarding.page2.title" = "Even if it's not liters of water and yoga";
-"onboarding.page3.title" = "Now that's technology!";
+"onboarding.button.title" = "Now that's technology!";
 
 /* Weekdays (Full & Short) */
 "weekday.monday" = "Monday";

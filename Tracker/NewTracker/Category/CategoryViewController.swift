@@ -327,26 +327,26 @@ extension CategoryViewController: UITableViewDelegate {
 // MARK: - Previews
 
 #Preview("Categories") {
-    let store = TrackerDataStore.preview
-    store.seedMockDataIfNeeded()
     let categoryViewModel = CategoryViewModel(
-        trackerStore: store,
+        trackerStore: TrackerDataStore.preview,
         selectedCategory: "Обучение"
     )
 
     return UINavigationController(
         rootViewController: CategoryViewController(
-            viewModel: categoryViewModel,
+            viewModel: categoryViewModel
         )
     )
 }
 
 #Preview("Empty Categories") {
-    let store = TrackerDataStore.preview
-    try? store.deleteAllCategories()
-    let categoryViewModel = CategoryViewModel(trackerStore: store)
+    let categoryViewModel = CategoryViewModel(
+        trackerStore: TrackerDataStore.emptyPreview
+    )
 
     return UINavigationController(
-        rootViewController: CategoryViewController(viewModel: categoryViewModel)
+        rootViewController: CategoryViewController(
+            viewModel: categoryViewModel
+        )
     )
 }

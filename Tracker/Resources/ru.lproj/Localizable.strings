@@ -65,7 +65,7 @@
 /* Onboarding */
 "onboarding.page1.title" = "Отслеживайте только то, что хотите";
 "onboarding.page2.title" = "Даже если это не литры воды и йога";
-"onboarding.page3.title" = "Вот это технологии!";
+"onboarding.button.title" = "Вот это технологии!";
 
 /* Weekdays (Full & Short) */
 "weekday.monday" = "Понедельник";

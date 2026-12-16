@@ -425,39 +425,31 @@ extension ConfigureTrackerViewController:
 
 // MARK: - Preview
 
-#Preview("Create Habit") {
-    let store = TrackerDataStore(context: CoreDataStack.preview.viewContext)
-    return UINavigationController(
-        rootViewController:
-            ConfigureTrackerViewController(
-                dataStore: store,
-                mode: .create(.habit)
+extension ConfigureTrackerViewController {
+    static func makePreview(mode: ConfigureTrackerMode) -> UIViewController {
+        UINavigationController(
+            rootViewController: ConfigureTrackerViewController(
+                dataStore: TrackerDataStore.preview,
+                mode: mode
             )
-    )
+        )
+    }
+}
+
+#Preview("Create Habit") {
+    ConfigureTrackerViewController.makePreview(mode: .create(.habit))
 }
 
 #Preview("Create Irregular Event") {
-    let store = TrackerDataStore(context: CoreDataStack.preview.viewContext)
-    return UINavigationController(
-        rootViewController:
-            ConfigureTrackerViewController(
-                dataStore: store,
-                mode: .create(.irregular)
-            )
-    )
+    ConfigureTrackerViewController.makePreview(mode: .create(.irregular))
 }
 
 #Preview("Edit Mode") {
-    let store = TrackerDataStore(context: CoreDataStack.preview.viewContext)
-    return UINavigationController(
-        rootViewController:
-            ConfigureTrackerViewController(
-                dataStore: store,
-                mode: .edit(
-                    tracker: MockTrackerData.pinnedTracker,
-                    category: MockTrackerData.defaultCategory,
-                    countOfDays: 2
-                )
-            )
+    ConfigureTrackerViewController.makePreview(
+        mode: .edit(
+            tracker: MockTrackerData.pinnedTracker,
+            category: MockTrackerData.defaultCategory,
+            countOfDays: 2
+        )
     )
 }

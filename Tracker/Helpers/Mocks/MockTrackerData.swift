@@ -37,6 +37,15 @@ import UIKit
             isPinned: true
         )
 
+        static let irregularTracker = Tracker(
+            id: UUID(),
+            name: "Read a book",
+            color: .selection3,
+            emoji: TrackerDesignConstants.emojis[3],
+            schedule: nil,
+            isPinned: false
+        )
+
         static let categories: [TrackerCategory] = [
             TrackerCategory(
                 title: "Спорт и здоровье",

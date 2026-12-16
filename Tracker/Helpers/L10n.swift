@@ -107,7 +107,7 @@ enum L10n {
     enum Onboarding {
         static let page1Title = String(localized: "onboarding.page1.title")
         static let page2Title = String(localized: "onboarding.page2.title")
-        static let page3Title = String(localized: "onboarding.page3.title")
+        static let buttonTitle = String(localized: "onboarding.button.title")
     }
 
     enum Weekday {
