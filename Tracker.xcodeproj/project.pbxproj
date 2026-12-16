@@ -10,6 +10,8 @@
 		D334EC2930D1A9CD006167A2 /* InlineSnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = D334EC2830D1A9CD006167A2 /* InlineSnapshotTesting */; };
 		D334EC2B30D1A9CD006167A2 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = D334EC2A30D1A9CD006167A2 /* SnapshotTesting */; };
 		D334EC2D30D1A9CD006167A2 /* SnapshotTestingCustomDump in Frameworks */ = {isa = PBXBuildFile; productRef = D334EC2C30D1A9CD006167A2 /* SnapshotTestingCustomDump */; };
+		D37DC46030D2B19C00CDB1C5 /* AppMetricaCore in Frameworks */ = {isa = PBXBuildFile; productRef = D37DC45F30D2B19C00CDB1C5 /* AppMetricaCore */; };
+		D37DC46230D2B19C00CDB1C5 /* AppMetricaCrashes in Frameworks */ = {isa = PBXBuildFile; productRef = D37DC46130D2B19C00CDB1C5 /* AppMetricaCrashes */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -65,6 +67,8 @@
 		D3D910AA308A706400CF611E /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				D37DC46230D2B19C00CDB1C5 /* AppMetricaCrashes in Frameworks */,
+				D37DC46030D2B19C00CDB1C5 /* AppMetricaCore in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -139,6 +143,10 @@
 				D3D910AF308A706400CF611E /* Tracker */,
 			);
 			name = Tracker;
+			packageProductDependencies = (
+				D37DC45F30D2B19C00CDB1C5 /* AppMetricaCore */,
+				D37DC46130D2B19C00CDB1C5 /* AppMetricaCrashes */,
+			);
 			productName = Tracker;
 			productReference = D3D910AD308A706400CF611E /* Tracker.app */;
 			productType = "com.apple.product-type.application";
@@ -174,6 +182,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				D334EC1330D1A8B4006167A2 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */,
+				D37DC45E30D2B19C00CDB1C5 /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = D3D910AE308A706400CF611E /* Products */;
@@ -498,6 +507,16 @@
 				minimumVersion = 1.19.7;
 			};
 		};
+		D37DC45E30D2B19C00CDB1C5 /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/appmetrica/appmetrica-sdk-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 7.1.0;
+			};
+			traits = (
+			);
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -515,6 +534,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D334EC1330D1A8B4006167A2 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */;
 			productName = SnapshotTestingCustomDump;
+		};
+		D37DC45F30D2B19C00CDB1C5 /* AppMetricaCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D37DC45E30D2B19C00CDB1C5 /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */;
+			productName = AppMetricaCore;
+		};
+		D37DC46130D2B19C00CDB1C5 /* AppMetricaCrashes */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D37DC45E30D2B19C00CDB1C5 /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */;
+			productName = AppMetricaCrashes;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

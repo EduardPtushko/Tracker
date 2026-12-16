@@ -43,7 +43,7 @@ final class StatisticsViewModel {
 
     // MARK: - Init
 
-    init(dataStore: TrackerDataStoreProtocol = TrackerDataStore()) {
+    init(dataStore: TrackerDataStoreProtocol) {
         self.dataStore = dataStore
         loadData()
         observeStore()

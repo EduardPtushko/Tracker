@@ -211,7 +211,7 @@ final class StatisticsTableViewCell: UITableViewCell {
     final class PreviewContainerViewController: UIViewController,
         UITableViewDataSource
     {
-        private let viewModel = StatisticsViewModel()
+        private let viewModel = StatisticsViewModel(dataStore: TrackerDataStore.preview)
 
         private lazy var tableView: UITableView = {
             let table = UITableView(frame: .zero, style: .plain)

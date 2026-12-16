@@ -5,6 +5,7 @@
 //  Created by Eduard Ptushko on 22.10.2026.
 //
 
+import AppMetricaCore
 import UIKit
 
 @main
@@ -15,7 +16,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication
             .LaunchOptionsKey: Any]?
     ) -> Bool {
-        true
+        if let configuration = AppMetricaConfiguration(
+            apiKey: Secrets.appMetricaAPIKey
+        ) {
+            AppMetrica.activate(with: configuration)
+        }
+        return true
     }
 
     // MARK: UISceneSession Lifecycle

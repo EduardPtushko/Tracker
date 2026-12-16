@@ -48,7 +48,7 @@ final class CategoryViewController: UIViewController {
     // MARK: - Init
 
     init(
-        viewModel: CategoryViewModel = CategoryViewModel()
+        viewModel: CategoryViewModel
     ) {
         self.viewModel = viewModel
         super.init(nibName: nil, bundle: nil)

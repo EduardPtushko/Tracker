@@ -48,7 +48,7 @@ final class TrackersViewModel {
     // MARK: - Init
 
     init(
-        dataStore: TrackerDataStoreProtocol = TrackerDataStore(),
+        dataStore: TrackerDataStoreProtocol,
         filterStorage: FilterStorageProtocol = FiltersStorage()
     ) {
         self.dataStore = dataStore

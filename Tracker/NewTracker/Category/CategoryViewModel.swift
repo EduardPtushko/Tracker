@@ -38,7 +38,7 @@ final class CategoryViewModel {
     // MARK: - Init
 
     init(
-        trackerStore: TrackerDataStoreProtocol = TrackerDataStore(),
+        trackerStore: TrackerDataStoreProtocol,
         selectedCategory: String? = nil
     ) {
         self.trackerStore = trackerStore

@@ -40,11 +40,11 @@
 "configureTracker.newHabitTitle" = "Новая привычка";
 "configureTracker.newEventTitle" = "Новое нерегулярное событие";
 "configureTracker.editHabitTitle" = "Редактирование привычки";
-"configureTracker.editEventTitle" = "Редактирование нерегулярного события";
+"configureTracker.editEventTitle" = "Редактирование события";
 "configureTracker.emoji" = "Emoji";
 "configureTracker.color" = "Цвет";
 "configureTracker.limitError" = "Ограничение %d символов";
-"configureTracker.defaultPaceholder" = "Введите название трекера";
+"configureTracker.defaultPlaceholder" = "Введите название трекера";
 
 /* Schedule */
 "schedule.title" = "Расписание";
@@ -85,8 +85,8 @@
 "weekday.short.sunday" = "Вс";
 
 /* Filters */
-"filters.title" = "Filters";
-"filters.allTrackers" = "All trackers";
-"filters.todayTrackers" = "Trackers for today";
-"filters.completed" = "Completed";
-"filters.uncompleted" = "Uncompleted";
+"filters.title" = "Фильтры";
+"filters.allTrackers" = "Все трекеры";
+"filters.todayTrackers" = "Трекеры на сегодня";
+"filters.completed" = "Завершенные";
+"filters.uncompleted" = "Не завершенные";

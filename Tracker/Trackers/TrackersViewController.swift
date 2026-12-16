@@ -107,11 +107,15 @@ final class TrackersViewController: UIViewController {
     // MARK: - Private Properties
 
     private var viewModel: TrackersViewModel
-
+    private let analyticService: AnalyticsServiceProtocol
     // MARK: - Init
 
-    init(viewModel: TrackersViewModel) {
+    init(
+        viewModel: TrackersViewModel,
+        analyticService: AnalyticsServiceProtocol = AnalyticsService.shared
+    ) {
         self.viewModel = viewModel
+        self.analyticService = analyticService
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -129,6 +133,16 @@ final class TrackersViewController: UIViewController {
         setupConstraints()
         setupBinding()
         viewModel.viewDidLoad()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        analyticService.report(event: .open, screen: .main)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        analyticService.report(event: .close, screen: .main)
     }
 
     // MARK: - Private Methods
@@ -247,6 +261,7 @@ final class TrackersViewController: UIViewController {
     }
 
     private func presentTrackerTypeSelection() {
+        analyticService.report(event: .click, screen: .main, item: .addTrack)
         let chooseTrackerViewController = TrackerTypeSelectionViewController(
             dataStore: viewModel.makeTrackerCreationDataStore()
         )
@@ -257,7 +272,7 @@ final class TrackersViewController: UIViewController {
     }
 
     private func presentDeleteConfirmation(for trackerId: UUID) {
-
+        analyticService.report(event: .click, screen: .main, item: .delete)
         let alert = UIAlertController(
             title: nil,
             message: L10n.Trackers.deleteConfirmation,
@@ -280,6 +295,7 @@ final class TrackersViewController: UIViewController {
     }
 
     private func presentTrackersFiltersScreen() {
+        analyticService.report(event: .click, screen: .main, item: .filter)
         let filterViewModel = FiltersViewModel(
             selectedFilter: viewModel.selectedFilter
         )
@@ -440,6 +456,8 @@ extension TrackersViewController: UICollectionViewDelegate {
                 )
             else { return }
 
+            analyticService.report(event: .click, screen: .main, item: .edit)
+
             let navController = UINavigationController(
                 rootViewController: ConfigureTrackerViewController(
                     dataStore: self.viewModel.makeTrackerCreationDataStore(),
@@ -500,6 +518,7 @@ extension TrackersViewController: UISearchResultsUpdating {
 
 extension TrackersViewController: TrackersCollectionViewCellDelegate {
     func didTapCompleteButton(for trackerId: UUID) {
+        analyticService.report(event: .click, screen: .main, item: .track)
         viewModel.toggleRecord(for: trackerId)
     }
 }

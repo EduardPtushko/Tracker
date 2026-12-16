@@ -77,7 +77,7 @@ enum L10n {
 
         static func limitError(_ limit: Int) -> String {
             String(
-                format: String(localized: "trackerInput.characterLimitError"),
+                format: String(localized: "trackerInput.limitError"),
                 limit
             )
         }
