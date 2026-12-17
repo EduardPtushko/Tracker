@@ -94,5 +94,3 @@ iOSInjectionProject/
 /*.gcno
 **/xcshareddata/WorkspaceSettings.xcsettings
 
-# App secrets
-Secrets.swift
