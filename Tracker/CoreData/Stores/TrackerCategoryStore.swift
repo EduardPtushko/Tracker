@@ -83,7 +83,7 @@ final class TrackerCategoryStore: NSObject {
         )
 
         if try context.count(for: request) > 0 {
-            throw StoreError.duplicateRecord
+            throw StoreError.duplicateCategory
         }
 
         let entityCategory = TrackerCategoryEntity(context: context)

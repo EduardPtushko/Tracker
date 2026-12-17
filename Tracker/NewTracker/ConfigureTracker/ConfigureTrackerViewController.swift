@@ -14,23 +14,28 @@ enum ConfigureTrackerMode {
     var trackerType: TrackerType {
         switch self {
         case .create(let type): type
-        case .edit(let tracker, _, _): tracker.schedule != nil ? .habit : .irregular
+        case .edit(let tracker, _, _):
+            tracker.schedule != nil ? .habit : .irregular
         }
     }
 
     var navBarTitle: String {
         switch self {
         case .create(let type):
-            type == .habit ? "Новая привычка" : "Новое нерегулярное событие"
+            type == .habit
+                ? L10n.ConfigureTracker.newHabitTitle
+                : L10n.ConfigureTracker.newEventTitle
         case .edit:
-            trackerType == .habit ? "Редактирование привычки" : "Редактирование нерегулярного события"
+            trackerType == .habit
+                ? L10n.ConfigureTracker.editHabitTitle
+                : L10n.ConfigureTracker.editEventTitle
         }
     }
 
     var buttonTitle: String {
         switch self {
-        case .create: "Создать"
-        case .edit: "Сохранить"
+        case .create: L10n.Common.create
+        case .edit: L10n.Common.save
         }
     }
 }
@@ -86,6 +91,7 @@ final class ConfigureTrackerViewController: UIViewController {
     private enum Layout {
         static let contentSpacing: CGFloat = 24
         static let contentVerticalInset: CGFloat = 24
+        static let contentHorizontalInset: CGFloat = 16
         static let buttonsSpacing: CGFloat = 8
         static let buttonsHeight: CGFloat = 60
         static let buttonsHorizontalInset: CGFloat = 20
@@ -127,7 +133,7 @@ final class ConfigureTrackerViewController: UIViewController {
         style: .primary
     )
     private let cancelButton = CreateTrackerButton(
-        title: "Отменить",
+        title: L10n.Common.cancel,
         style: .cancel
     )
 
@@ -216,6 +222,7 @@ final class ConfigureTrackerViewController: UIViewController {
     }
 
     private func setupConstraints() {
+
         NSLayoutConstraint.activate([
             buttonsStack.bottomAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.bottomAnchor,
@@ -258,6 +265,23 @@ final class ConfigureTrackerViewController: UIViewController {
             contentStack.widthAnchor.constraint(
                 equalTo: scrollView.frameLayoutGuide.widthAnchor
             ),
+
+            nameInputView.leadingAnchor.constraint(
+                equalTo: contentStack.leadingAnchor,
+                constant: Layout.contentHorizontalInset
+            ),
+            nameInputView.trailingAnchor.constraint(
+                equalTo: contentStack.trailingAnchor,
+                constant: -Layout.contentHorizontalInset
+            ),
+            optionsCardView.leadingAnchor.constraint(
+                equalTo: contentStack.leadingAnchor,
+                constant: Layout.contentHorizontalInset
+            ),
+            optionsCardView.trailingAnchor.constraint(
+                equalTo: contentStack.trailingAnchor,
+                constant: -Layout.contentHorizontalInset
+            ),
         ])
     }
 
@@ -291,16 +315,17 @@ final class ConfigureTrackerViewController: UIViewController {
 
     private func updateScheduleRowSubtitle() {
         guard type == .habit else { return }
-        
-        let subtitle: String? = switch formState.schedule.count {
-        case 0: nil
-        case WeekDay.allCases.count: "Каждый день"
-        default:
-            formState.schedule
-                .sorted { $0.rawValue < $1.rawValue }
-                .map(\.shortName)
-                .joined(separator: ", ")
-        }
+
+        let subtitle: String? =
+            switch formState.schedule.count {
+            case 0: nil
+            case WeekDay.allCases.count: "Каждый день"
+            default:
+                formState.schedule
+                    .sorted { $0.rawValue < $1.rawValue }
+                    .map(\.shortName)
+                    .joined(separator: ", ")
+            }
         optionsCardView.setScheduleSubtitle(subtitle)
     }
 
@@ -352,10 +377,13 @@ final class ConfigureTrackerViewController: UIViewController {
                     animated: true
                 )
             case .edit:
-                try dataStore.updateTracker(tracker, inCategoryWithTitle: categoryTitle)
+                try dataStore.updateTracker(
+                    tracker,
+                    inCategoryWithTitle: categoryTitle
+                )
                 dismiss(animated: true)
             }
-           
+
         } catch {
             assertionFailure("Failed to save tracker: \(error)")
         }
@@ -397,39 +425,31 @@ extension ConfigureTrackerViewController:
 
 // MARK: - Preview
 
-#Preview("Create Habit") {
-    let store = TrackerDataStore(context: CoreDataStack.preview.viewContext)
-    return UINavigationController(
-        rootViewController:
-            ConfigureTrackerViewController(
-                dataStore: store,
-                mode: .create(.habit)
+extension ConfigureTrackerViewController {
+    static func makePreview(mode: ConfigureTrackerMode) -> UIViewController {
+        UINavigationController(
+            rootViewController: ConfigureTrackerViewController(
+                dataStore: TrackerDataStore.preview,
+                mode: mode
             )
-    )
+        )
+    }
+}
+
+#Preview("Create Habit") {
+    ConfigureTrackerViewController.makePreview(mode: .create(.habit))
 }
 
 #Preview("Create Irregular Event") {
-    let store = TrackerDataStore(context: CoreDataStack.preview.viewContext)
-    return UINavigationController(
-        rootViewController:
-            ConfigureTrackerViewController(
-                dataStore: store,
-                mode: .create(.irregular)
-            )
-    )
+    ConfigureTrackerViewController.makePreview(mode: .create(.irregular))
 }
 
 #Preview("Edit Mode") {
-    let store = TrackerDataStore(context: CoreDataStack.preview.viewContext)
-    return UINavigationController(
-        rootViewController:
-            ConfigureTrackerViewController(
-                dataStore: store,
-                mode: .edit(
-                    tracker: MockTrackerData.pinnedTracker,
-                    category: MockTrackerData.defaultCategory,
-                    countOfDays: 2
-                )
-            )
+    ConfigureTrackerViewController.makePreview(
+        mode: .edit(
+            tracker: MockTrackerData.pinnedTracker,
+            category: MockTrackerData.defaultCategory,
+            countOfDays: 2
+        )
     )
 }

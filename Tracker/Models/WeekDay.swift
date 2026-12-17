@@ -18,25 +18,25 @@ enum WeekDay: Int, CaseIterable, Codable {
 
     var getLongName: String {
         switch self {
-        case .monday: "Понедельник"
-        case .tuesday: "Вторник"
-        case .wednesday: "Среда"
-        case .thursday: "Четверг"
-        case .friday: "Пятница"
-        case .saturday: "Суббота"
-        case .sunday: "Воскресенье"
+        case .monday: L10n.Weekday.monday
+        case .tuesday: L10n.Weekday.tuesday
+        case .wednesday: L10n.Weekday.wednesday
+        case .thursday: L10n.Weekday.thursday
+        case .friday: L10n.Weekday.friday
+        case .saturday: L10n.Weekday.saturday
+        case .sunday: L10n.Weekday.sunday
         }
     }
 
     var shortName: String {
         switch self {
-        case .monday: "Пн"
-        case .tuesday: "Вт"
-        case .wednesday: "Ср"
-        case .thursday: "Чт"
-        case .friday: "Пт"
-        case .saturday: "Сб"
-        case .sunday: "Вс"
+        case .monday: L10n.Weekday.Short.monday
+        case .tuesday: L10n.Weekday.Short.tuesday
+        case .wednesday: L10n.Weekday.Short.wednesday
+        case .thursday: L10n.Weekday.Short.thursday
+        case .friday: L10n.Weekday.Short.friday
+        case .saturday: L10n.Weekday.Short.saturday
+        case .sunday: L10n.Weekday.Short.sunday
         }
     }
 }

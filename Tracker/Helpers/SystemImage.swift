@@ -10,5 +10,6 @@ import Foundation
 enum SystemImage {
     static let plus = "plus"
     static let checkmark = "checkmark"
-    static let pin = "pin.fill"
+    static let pinFill = "pin.fill"
+    static let chevronRight = "chevron.right"
 }

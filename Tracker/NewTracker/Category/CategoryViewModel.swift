@@ -38,7 +38,7 @@ final class CategoryViewModel {
     // MARK: - Init
 
     init(
-        trackerStore: TrackerDataStoreProtocol = TrackerDataStore(),
+        trackerStore: TrackerDataStoreProtocol,
         selectedCategory: String? = nil
     ) {
         self.trackerStore = trackerStore
@@ -53,7 +53,7 @@ final class CategoryViewModel {
     }
 
     // MARK: - Public Methods
-    
+
     func viewDidLoad() {
         fetchCategories()
     }
@@ -62,37 +62,37 @@ final class CategoryViewModel {
         categories = trackerStore.fetchCategories().map { $0.title }
     }
 
-    func addCategory(for category: String) {
-        do {
-            try trackerStore.addCategory(title: category)
-        } catch StoreError.duplicateRecord {
-            onError?("Такая категория уже существует")
-        } catch StoreError.invalidData {
-            onError?("Название категории не может быть пустым")
-        } catch {
-            onError?(error.localizedDescription)
-        }
+    func addCategory(for category: String) throws {
+        let trimmedTitle = category.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        try trackerStore.addCategory(title: trimmedTitle)
     }
 
     func deleteCategory(for title: String) {
         do {
             try trackerStore.deleteCategory(title: title)
+            if selectedCategory == title {
+                selectedCategory = nil
+            }
         } catch {
             onError?(error.localizedDescription)
         }
     }
 
-    func updateCategory(oldTitle: String, newTitle: String) {
-        do {
-            try trackerStore.updateCategory(
-                oldTitle: oldTitle,
-                newTitle: newTitle
-            )
-            if selectedCategory == oldTitle {
-                selectedCategory = newTitle
-            }
-        } catch {
-            onError?(error.localizedDescription)
+    func updateCategory(oldTitle: String, newTitle: String) throws {
+        let trimmedTitle = newTitle.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard trimmedTitle != oldTitle else { return }
+
+        try trackerStore.updateCategory(
+            oldTitle: oldTitle,
+            newTitle: trimmedTitle
+        )
+        if selectedCategory == oldTitle {
+            selectedCategory = trimmedTitle
+            onCategoryStateChanged?(.reload)
         }
     }
 
@@ -113,7 +113,7 @@ final class CategoryViewModel {
     private func observeStore() {
         storeObserver = NotificationCenter.default.addObserver(
             forName: .trackerDataStoreDidUpdate,
-            object: nil,
+            object: trackerStore,
             queue: .main,
             using: { [weak self] _ in
                 self?.fetchCategories()

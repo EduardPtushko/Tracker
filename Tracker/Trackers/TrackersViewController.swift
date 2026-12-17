@@ -32,8 +32,8 @@ final class TrackersViewController: UIViewController {
         picker.preferredDatePickerStyle = .compact
         picker.datePickerMode = .date
         picker.addAction(
-            UIAction { [weak self] action in
-                guard let picker = action.sender as? UIDatePicker else {
+            UIAction { [weak self, weak picker] action in
+                guard let picker else {
                     return
                 }
                 self?.viewModel.updateDate(picker.date)
@@ -47,7 +47,7 @@ final class TrackersViewController: UIViewController {
         let controller = UISearchController(searchResultsController: nil)
         controller.searchResultsUpdater = self
         controller.obscuresBackgroundDuringPresentation = false
-        controller.searchBar.placeholder = "Поиск"
+        controller.searchBar.placeholder = L10n.Trackers.search
         return controller
     }()
 
@@ -84,11 +84,17 @@ final class TrackersViewController: UIViewController {
     private lazy var filtersButton: UIButton = {
         let button = UIButton(type: .system)
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.setTitle("Фильтры", for: .normal)
-        button.setTitleColor(.trackerWhite, for: .normal)
+        button.setTitle(L10n.Filters.title, for: .normal)
+        button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = .systemFont(ofSize: 17, weight: .regular)
         button.backgroundColor = .trackerBlue
         button.layer.cornerRadius = 16
+        button.addAction(
+            UIAction { [weak self] _ in
+                self?.presentTrackersFiltersScreen()
+            },
+            for: .touchUpInside
+        )
         return button
     }()
 
@@ -101,11 +107,15 @@ final class TrackersViewController: UIViewController {
     // MARK: - Private Properties
 
     private var viewModel: TrackersViewModel
-
+    private let analyticService: AnalyticsServiceProtocol
     // MARK: - Init
 
-    init(viewModel: TrackersViewModel) {
+    init(
+        viewModel: TrackersViewModel,
+        analyticService: AnalyticsServiceProtocol = AnalyticsService.shared
+    ) {
         self.viewModel = viewModel
+        self.analyticService = analyticService
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -125,6 +135,16 @@ final class TrackersViewController: UIViewController {
         viewModel.viewDidLoad()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        analyticService.report(event: .open, screen: .main)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        analyticService.report(event: .close, screen: .main)
+    }
+
     // MARK: - Private Methods
 
     private func setupView() {
@@ -133,7 +153,7 @@ final class TrackersViewController: UIViewController {
     }
 
     private func setupNavigationBar() {
-        title = "Трекеры"
+        title = L10n.Trackers.title
         navigationController?.navigationBar.prefersLargeTitles = true
         navigationItem.searchController = searchController
         navigationItem.hidesSearchBarWhenScrolling = false
@@ -189,22 +209,27 @@ final class TrackersViewController: UIViewController {
 
     private func updateUI() {
         let isEmpty = !viewModel.hasAnyTrackersForSelectedDate
-        collectionView.isHidden = isEmpty
+        collectionView.isScrollEnabled = !isEmpty
         emptyStateView.isHidden = !isEmpty
-        filtersButton.isHidden = isEmpty && !viewModel.isSearchActive
+        filtersButton.isHidden = !viewModel
+            .hasTrackersForSelectedDateIgnoringFilters
+        filtersButton.setTitleColor(
+            viewModel.isFilterActive ? .trackerRed : .white,
+            for: .normal
+        )
 
         if isEmpty {
-            if viewModel.isSearchActive {
+            if viewModel.isSearchActive || viewModel.isFilterActive {
                 emptyStateView.configure(
                     image: UIImage(resource: .nothingFoundPlaceholder),
                     text:
-                        "Ничего не найдено"
+                        L10n.Trackers.emptySearch
                 )
             } else {
                 emptyStateView.configure(
                     image: UIImage(resource: .emptyListPlaceholder),
                     text:
-                        "Что будем отслеживать?"
+                        L10n.Trackers.emptyState
                 )
             }
         }
@@ -216,6 +241,10 @@ final class TrackersViewController: UIViewController {
             self?.updateUI()
         }
 
+        viewModel.onDateUpdated = { [weak self] date in
+            self?.datePicker.setDate(date, animated: true)
+        }
+
         viewModel.onError = { [weak self] message in
             self?.showErrorAlert(message: message)
         }
@@ -223,15 +252,16 @@ final class TrackersViewController: UIViewController {
 
     private func showErrorAlert(message: String) {
         let alert = UIAlertController(
-            title: "Ошибка",
+            title: L10n.Common.error,
             message: message,
             preferredStyle: .alert
         )
-        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        alert.addAction(UIAlertAction(title: L10n.Common.ok, style: .default))
         present(alert, animated: true)
     }
 
     private func presentTrackerTypeSelection() {
+        analyticService.report(event: .click, screen: .main, item: .addTrack)
         let chooseTrackerViewController = TrackerTypeSelectionViewController(
             dataStore: viewModel.makeTrackerCreationDataStore()
         )
@@ -240,29 +270,47 @@ final class TrackersViewController: UIViewController {
         )
         present(newTrackerViewController, animated: true)
     }
-    
-    
+
     private func presentDeleteConfirmation(for trackerId: UUID) {
-        
+        analyticService.report(event: .click, screen: .main, item: .delete)
         let alert = UIAlertController(
             title: nil,
-            message: "Уверены что хотите удалить трекер?",
+            message: L10n.Trackers.deleteConfirmation,
             preferredStyle: .actionSheet
         )
-        
+
         alert.addAction(
             UIAlertAction(
-                title: "Удалить",
+                title: L10n.Common.delete,
                 style: .destructive,
                 handler: { [weak self] _ in
                     self?.viewModel.deleteTracker(with: trackerId)
                 }
             )
         )
-        alert.addAction(UIAlertAction(title: "Отменить", style: .cancel))
+        alert.addAction(
+            UIAlertAction(title: L10n.Common.cancel, style: .cancel)
+        )
         present(alert, animated: true)
     }
-    
+
+    private func presentTrackersFiltersScreen() {
+        analyticService.report(event: .click, screen: .main, item: .filter)
+        let filterViewModel = FiltersViewModel(
+            selectedFilter: viewModel.selectedFilter
+        )
+        filterViewModel.onFilterSelected = { [weak self] filter in
+            self?.viewModel.updateFilter(filter)
+            self?.dismiss(animated: true)
+        }
+        let controller = FiltersViewController(viewModel: filterViewModel)
+
+        let navFiltersController = UINavigationController(
+            rootViewController: controller
+        )
+        present(navFiltersController, animated: true)
+    }
+
 }
 
 // MARK: - UICollectionViewDataSource
@@ -379,6 +427,8 @@ extension TrackersViewController: UICollectionViewDelegateFlowLayout {
     }
 }
 
+// MARK: - UICollectionViewDelegate
+
 extension TrackersViewController: UICollectionViewDelegate {
     func collectionView(
         _ collectionView: UICollectionView,
@@ -391,28 +441,43 @@ extension TrackersViewController: UICollectionViewDelegate {
                 item: indexPath.row
             )
         else { return nil }
-        
-        let pinTitle = cellViewModel.isPinned ? "Открепить" : "Закрепить"
+
+        let pinTitle =
+            cellViewModel.isPinned
+            ? L10n.Trackers.unpinTitle : L10n.Trackers.pinTitle
         let pinAction = UIAction(title: pinTitle) { [weak self] _ in
             self?.viewModel.togglePin(for: cellViewModel.id)
         }
 
-        let editAction = UIAction(title: "Редактировать") { [weak self] _ in
+        let editAction = UIAction(title: L10n.Common.edit) { [weak self] _ in
             guard let self,
-                  let realCategory = self.viewModel.originalCategoryTitle(for: cellViewModel.id)
+                let edit = self.viewModel.trackerForEditing(
+                    id: cellViewModel.id
+                )
             else { return }
-            
-            let tracker = Tracker(id: cellViewModel.id, name: cellViewModel.title, color: cellViewModel.color, emoji: cellViewModel.emoji, schedule: cellViewModel.schedule, isPinned: cellViewModel.isPinned)
-            
-            let navController = UINavigationController(rootViewController: ConfigureTrackerViewController(dataStore: self.viewModel.makeTrackerCreationDataStore(), mode: .edit(tracker: tracker, category: realCategory, countOfDays: cellViewModel.completedDays)))
-            self.present(navController,  animated: true)
+
+            analyticService.report(event: .click, screen: .main, item: .edit)
+
+            let navController = UINavigationController(
+                rootViewController: ConfigureTrackerViewController(
+                    dataStore: self.viewModel.makeTrackerCreationDataStore(),
+                    mode: .edit(
+                        tracker: edit.tracker,
+                        category: edit.category,
+                        countOfDays: edit.completedDaysCount
+                    )
+                )
+            )
+            self.present(navController, animated: true)
         }
 
-        let deleteAction = UIAction(title: "Удалить", attributes: .destructive)
-        { [weak self] _ in
+        let deleteAction = UIAction(
+            title: L10n.Common.delete,
+            attributes: .destructive
+        ) { [weak self] _ in
             self?.presentDeleteConfirmation(for: cellViewModel.id)
         }
-        
+
         return UIContextMenuConfiguration(
             identifier: nil,
             previewProvider: nil
@@ -453,17 +518,35 @@ extension TrackersViewController: UISearchResultsUpdating {
 
 extension TrackersViewController: TrackersCollectionViewCellDelegate {
     func didTapCompleteButton(for trackerId: UUID) {
+        analyticService.report(event: .click, screen: .main, item: .track)
         viewModel.toggleRecord(for: trackerId)
     }
 }
 
 // MARK: - Previews
 
-#Preview("Categories") {
+#Preview("Categories - Default") {
     let store = TrackerDataStore.preview
     let trackerController = TrackersViewController(
-        viewModel: TrackersViewModel(dataStore: store)
+        viewModel: TrackersViewModel(
+            dataStore: store,
+            filterStorage: MockFilterStorage(initialFilter: .allTrackers)
+        )
     )
+    let navController = UINavigationController(
+        rootViewController: trackerController
+    )
+    navController.navigationBar.prefersLargeTitles = true
+    return navController
+}
+
+#Preview("Categories - Completed Filter") {
+    let store = TrackerDataStore.preview
+    let viewModel = TrackersViewModel(
+        dataStore: store,
+        filterStorage: MockFilterStorage(initialFilter: .endedTrackers)
+    )
+    let trackerController = TrackersViewController(viewModel: viewModel)
     let navController = UINavigationController(
         rootViewController: trackerController
     )

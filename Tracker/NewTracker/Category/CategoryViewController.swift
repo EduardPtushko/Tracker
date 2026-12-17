@@ -11,6 +11,7 @@ final class CategoryViewController: UIViewController {
 
     private enum Layout {
         static let tableTopInset: CGFloat = 24
+        static let tableHorizontalInset: CGFloat = 16
         static let tableBottomInset: CGFloat = 90
         static let buttonHorizontalInset: CGFloat = 20
         static let buttonBottomSpacing: CGFloat = 16
@@ -23,14 +24,14 @@ final class CategoryViewController: UIViewController {
 
     // MARK: - Private Properties
 
-    private var viewModel: CategoryViewModel
+    private let viewModel: CategoryViewModel
     private let emptyStateView = EmptyStateView()
-    private let addCategoryButton = TrackerButton(title: "Добавить категорию")
+    private let addCategoryButton = TrackerButton(title: L10n.Category.addTitle)
 
     // MARK: - UI Elements
 
     private lazy var tableView: UITableView = {
-        let tableView = UITableView(frame: .zero, style: .insetGrouped)
+        let tableView = UITableView()
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.backgroundColor = .trackerWhite
         tableView.separatorStyle = .none
@@ -47,11 +48,10 @@ final class CategoryViewController: UIViewController {
     // MARK: - Init
 
     init(
-        viewModel: CategoryViewModel = CategoryViewModel()
+        viewModel: CategoryViewModel
     ) {
         self.viewModel = viewModel
         super.init(nibName: nil, bundle: nil)
-
     }
 
     @available(*, unavailable)
@@ -74,18 +74,17 @@ final class CategoryViewController: UIViewController {
 
     private func setupView() {
         view.backgroundColor = .trackerWhite
-        title = "Категория"
+        title = L10n.Category.title
         emptyStateView.translatesAutoresizingMaskIntoConstraints = false
         emptyStateView.configure(
             image: UIImage(resource: .emptyListPlaceholder),
-            text: "Привычки и события можно объединить по смыслу"
+            text: L10n.Category.emptyState
         )
 
         view.addSubviews([tableView, emptyStateView, addCategoryButton])
-
         tableView.register(
-            CategoryTableViewCell.self,
-            forCellReuseIdentifier: CategoryTableViewCell.identifier
+            SelectionTableViewCell.self,
+            forCellReuseIdentifier: SelectionTableViewCell.identifier
         )
         tableView.delegate = self
         tableView.dataSource = self
@@ -94,7 +93,7 @@ final class CategoryViewController: UIViewController {
     private func setupBinding() {
         addCategoryButton.addAction(
             UIAction { [weak self] _ in
-                self?.presentNewCategoryScreen()
+                self?.presentCategoryEditor()
             },
             for: .touchUpInside
         )
@@ -116,7 +115,6 @@ final class CategoryViewController: UIViewController {
                     )
                     self.updateSeparators()
                 }
-
             case .insert(let row):
                 if count == 1 {
                     self.tableView.reloadData()
@@ -128,6 +126,7 @@ final class CategoryViewController: UIViewController {
                     self.updateSeparators()
                 }
             }
+
             self.updateUI()
         }
 
@@ -145,67 +144,65 @@ final class CategoryViewController: UIViewController {
         let lastRow = viewModel.categories.count - 1
         for indexPath in tableView.indexPathsForVisibleRows ?? [] {
             if let cell = tableView.cellForRow(at: indexPath)
-                as? CategoryTableViewCell
+                as? SelectionTableViewCell
             {
                 cell.showSeparator(indexPath.row != lastRow)
             }
         }
     }
 
-    private func presentNewCategoryScreen() {
-        let newCategoryViewController = CategoryEditorViewController()
-        newCategoryViewController.didTapReadyButton = { [weak self] text in
-            self?.viewModel.addCategory(for: text)
+    private func presentCategoryEditor(editing category: String? = nil) {
+        let editorViewController = CategoryEditorViewController(text: category)
+        editorViewController.didTapReadyButton = { [weak self] title in
+            if let category {
+                try self?.viewModel.updateCategory(
+                    oldTitle: category,
+                    newTitle: title
+                )
+            } else {
+                try self?.viewModel.addCategory(for: title)
+            }
         }
-        let navController = UINavigationController(
-            rootViewController: newCategoryViewController
-        )
-        present(navController, animated: true)
-    }
 
-    private func presentEditCategoryScreen(for category: String) {
-        let categoryEditorController = CategoryEditorViewController(
-            text: category
+        present(
+            UINavigationController(
+                rootViewController: editorViewController
+            ),
+            animated: true
         )
-        categoryEditorController.didTapReadyButton = { [weak self] newTitle in
-            self?.viewModel.updateCategory(
-                oldTitle: category,
-                newTitle: newTitle
-            )
-        }
-        let navController = UINavigationController(
-            rootViewController: categoryEditorController
-        )
-        present(navController, animated: true)
     }
 
     private func presentDeleteConfirmation(for category: String) {
         let alert = UIAlertController(
             title: nil,
-            message: "Эта категория точно не нужна?",
+            message: L10n.Category.message,
             preferredStyle: .actionSheet
         )
         alert.addAction(
             UIAlertAction(
-                title: "Удалить",
+                title: L10n.Common.delete,
                 style: .destructive,
                 handler: { [weak self] _ in
                     self?.viewModel.deleteCategory(for: category)
                 }
             )
         )
-        alert.addAction(UIAlertAction(title: "Отменить", style: .cancel))
+        alert.addAction(
+            UIAlertAction(title: L10n.Common.cancel, style: .cancel)
+        )
         present(alert, animated: true)
     }
 
     private func showErrorAlert(message: String) {
         DispatchQueue.main.async { [weak self] in
             let alert = UIAlertController(
-                title: "Ошибка",
+                title: L10n.Common.error,
                 message: message,
                 preferredStyle: .alert
             )
-            alert.addAction(UIAlertAction(title: "ОК", style: .default))
+            alert.addAction(
+                UIAlertAction(title: L10n.Common.ok, style: .default)
+            )
             self?.present(alert, animated: true)
         }
     }
@@ -217,7 +214,14 @@ final class CategoryViewController: UIViewController {
     }
 
     private func setupConstraints() {
-        tableView.edgesToSuperview()
+        tableView.edgesToSuperview(
+            insets: UIEdgeInsets(
+                top: 0,
+                left: Layout.tableHorizontalInset,
+                bottom: 0,
+                right: Layout.tableHorizontalInset
+            )
+        )
 
         NSLayoutConstraint.activate([
             emptyStateView.centerYAnchor.constraint(
@@ -262,21 +266,23 @@ extension CategoryViewController: UITableViewDataSource {
     {
         guard
             let cell = tableView.dequeueReusableCell(
-                withIdentifier: CategoryTableViewCell.identifier,
+                withIdentifier: SelectionTableViewCell.identifier,
                 for: indexPath
-            ) as? CategoryTableViewCell
+            ) as? SelectionTableViewCell
         else {
             return UITableViewCell()
         }
+        let isFirst = indexPath.row == 0
+        let isLast = indexPath.row == viewModel.categories.count - 1
         let category = viewModel.categories[indexPath.row]
         let isSelected = viewModel.isCategorySelected(at: indexPath.row)
-        let isLastRow = indexPath.row == viewModel.categories.count - 1
 
         cell.configure(with: category, isChecked: isSelected)
-        cell.showSeparator(!isLastRow)
+        cell.showSeparator(!isLast)
+        cell.configureCorners(isFirst: isFirst, isLast: isLast)
+
         return cell
     }
-
 }
 
 // MARK: - UITableViewDataDelegate
@@ -301,12 +307,13 @@ extension CategoryViewController: UITableViewDelegate {
             identifier: indexPath as NSCopying,
             previewProvider: nil
         ) { [weak self] _ in
-            let editAction = UIAction(title: "Редактировать") { [weak self] _ in
-                self?.presentEditCategoryScreen(for: category)
+            let editAction = UIAction(title: L10n.Common.edit) {
+                [weak self] _ in
+                self?.presentCategoryEditor(editing: category)
             }
 
             let deleteAction = UIAction(
-                title: "Удалить",
+                title: L10n.Common.delete,
                 attributes: .destructive
             ) { [weak self] _ in
                 self?.presentDeleteConfirmation(for: category)
@@ -320,26 +327,26 @@ extension CategoryViewController: UITableViewDelegate {
 // MARK: - Previews
 
 #Preview("Categories") {
-    let store = TrackerDataStore.preview
-    store.seedMockDataIfNeeded()
     let categoryViewModel = CategoryViewModel(
-        trackerStore: store,
+        trackerStore: TrackerDataStore.preview,
         selectedCategory: "Обучение"
     )
 
     return UINavigationController(
         rootViewController: CategoryViewController(
-            viewModel: categoryViewModel,
+            viewModel: categoryViewModel
         )
     )
 }
 
 #Preview("Empty Categories") {
-    let store = TrackerDataStore.preview
-    try? store.deleteAllCategories()
-    let categoryViewModel = CategoryViewModel(trackerStore: store)
+    let categoryViewModel = CategoryViewModel(
+        trackerStore: TrackerDataStore.emptyPreview
+    )
 
     return UINavigationController(
-        rootViewController: CategoryViewController(viewModel: categoryViewModel)
+        rootViewController: CategoryViewController(
+            viewModel: categoryViewModel
+        )
     )
 }

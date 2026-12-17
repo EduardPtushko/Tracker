@@ -27,8 +27,12 @@ final class TrackerOptionsCardView: UIView {
 
     // MARK: - UI Elements
 
-    private lazy var categoryRow = TrackerOptionRowView(title: "Категория")
-    private lazy var scheduleRow = TrackerOptionRowView(title: "Расписание")
+    private lazy var categoryRow = TrackerOptionRowView(
+        title: L10n.Category.title
+    )
+    private lazy var scheduleRow = TrackerOptionRowView(
+        title: L10n.Schedule.title
+    )
 
     private lazy var optionsStack: UIStackView = {
         let stack = UIStackView()
@@ -74,7 +78,7 @@ final class TrackerOptionsCardView: UIView {
 
     private func setupView() {
         translatesAutoresizingMaskIntoConstraints = false
-        backgroundColor = .trackerBackgroundDay
+        backgroundColor = .trackerBackground
         layer.cornerRadius = Layout.cornerRadius
         layer.masksToBounds = true
 

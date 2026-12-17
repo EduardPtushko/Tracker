@@ -47,7 +47,7 @@ final class TrackerOptionRowView: UIControl {
             weight: .semibold
         )
         let image = UIImage(
-            systemName: "chevron.right",
+            systemName: SystemImage.chevronRight,
             withConfiguration: config
         )
         let imageView = UIImageView(image: image)

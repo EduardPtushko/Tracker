@@ -94,7 +94,7 @@ final class ScheduleTableViewCell: UITableViewCell {
     private func setupView() {
         selectionStyle = .none
         backgroundColor = .clear
-        contentView.backgroundColor = .trackerBackgroundDay
+        contentView.backgroundColor = .trackerBackground
         contentView.addSubviews([dayOfWeekLabel, trackerSwitch, separatorView])
     }
 

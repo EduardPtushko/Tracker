@@ -28,7 +28,7 @@ final class TrackerNameInputView: UIView {
     private lazy var textFieldContainer: UIView = {
         let container = UIView()
         container.translatesAutoresizingMaskIntoConstraints = false
-        container.backgroundColor = .trackerBackgroundDay
+        container.backgroundColor = .trackerBackground
         container.layer.cornerRadius = Constants.cornerRadius
         container.layer.masksToBounds = true
         return container
@@ -40,6 +40,12 @@ final class TrackerNameInputView: UIView {
         textField.backgroundColor = .clear
         textField.clearButtonMode = .whileEditing
         textField.returnKeyType = .done
+        textField.attributedPlaceholder = NSAttributedString(
+            string: L10n.ConfigureTracker.defaultPlaceholder,
+            attributes: [
+                .foregroundColor: UIColor.trackerGray
+            ]
+        )
         textField.delegate = self
         textField.addAction(
             UIAction { [weak self] _ in
@@ -54,7 +60,7 @@ final class TrackerNameInputView: UIView {
     private lazy var errorLabel: UILabel = {
         let label = UILabel()
         label.translatesAutoresizingMaskIntoConstraints = false
-        label.text = "Ограничение \(Constants.characterLimit) символов"
+        label.text = L10n.ConfigureTracker.limitError(Constants.characterLimit)
         label.textColor = .trackerRed
         label.font = .systemFont(
             ofSize: Constants.errorFontSize,
@@ -78,7 +84,7 @@ final class TrackerNameInputView: UIView {
     // MARK: - Init
 
     // MARK: - Init
-    init(placeholder: String? = "Введите название трекера") {
+    init(placeholder: String? = L10n.ConfigureTracker.defaultPlaceholder) {
         super.init(frame: .zero)
         textField.placeholder = placeholder
         setupView()
@@ -90,7 +96,7 @@ final class TrackerNameInputView: UIView {
     }
 
     // MARK: - Public Methods
-    
+
     func setText(_ text: String?) {
         textField.text = text
     }
@@ -112,12 +118,10 @@ final class TrackerNameInputView: UIView {
         NSLayoutConstraint.activate([
             containerStack.topAnchor.constraint(equalTo: topAnchor),
             containerStack.leadingAnchor.constraint(
-                equalTo: leadingAnchor,
-                constant: Constants.horizontalInset
+                equalTo: leadingAnchor
             ),
             containerStack.trailingAnchor.constraint(
-                equalTo: trailingAnchor,
-                constant: -Constants.horizontalInset
+                equalTo: trailingAnchor
             ),
             containerStack.bottomAnchor.constraint(equalTo: bottomAnchor),
 
@@ -192,7 +196,7 @@ extension TrackerNameInputView: UITextFieldDelegate {
 
 #Preview {
     let vc = UIViewController()
-    vc.view.backgroundColor = .systemBackground
+    vc.view.backgroundColor = .trackerWhite
 
     let inputView = TrackerNameInputView()
     inputView.translatesAutoresizingMaskIntoConstraints = false

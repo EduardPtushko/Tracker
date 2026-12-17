@@ -1,0 +1,92 @@
+/* 
+  Localizable.strings
+  Tracker
+
+  Created by Eduard Ptushko on 14.12.2026.
+  
+*/
+
+/* Common */
+"common.error" = "Error";
+"common.ok" = "OK";
+"common.delete" = "Delete";
+"common.cancel" = "Cancel";
+"common.edit" = "Edit";
+"common.done" = "Done";
+"common.save" = "Save";
+"common.create" = "Create";
+
+/* Trackers */
+"trackers.title" = "Trackers";
+"trackers.search" = "Search";
+"trackers.pinned" = "Pinned";
+"trackers.emptySearch" = "Nothing found";
+"trackers.emptyState" = "What would you like to track?";
+"trackers.deleteConfirmation" = "Are you sure you want to delete this tracker?";
+"trackers.unpinTitle" = "Unpin";
+"trackers.pinTitle" = "Pin";
+
+/* Category */
+"category.title" = "Category";
+"category.editTitle" = "Edit category";
+"category.newTitle" = "New category";
+"category.newPlaceholder" = "Enter category name";
+"category.editPlaceholder" = "Edit category";
+"category.addTitle" = "Add category";
+"category.emptyState" = "Habits and events can be grouped by meaning";
+"category.message" = "Are you sure you don't need this category?";
+
+/* ConfigureTracker */
+"configureTracker.newHabitTitle" = "New habit";
+"configureTracker.newEventTitle" = "New irregular event";
+"configureTracker.editHabitTitle" = "Edit habit";
+"configureTracker.editEventTitle" = "Edit irregular event";
+"configureTracker.emoji" = "Emoji";
+"configureTracker.color" = "Color";
+"configureTracker.limitError" = "%d character limit";
+"configureTracker.defaultPlaceholder" = "Enter tracker name";
+
+/* Schedule */
+"schedule.title" = "Schedule";
+
+/* TrackerType */
+"trackerType.title" = "Create tracker";
+"trackerType.habitTitle" = "Habit";
+"trackerType.irregularEventTitle" = "Irregular event";
+
+/* Statistics */
+"statistics.title" = "Statistics";
+"statistics.emptyState" = "Nothing to analyze yet";
+"statistics.bestPeriod" = "Best period";
+"statistics.perfectDays" = "Perfect days";
+"statistics.completed" = "Trackers completed";
+"statistics.average" = "Average value";
+
+/* Onboarding */
+"onboarding.page1.title" = "Track only what you want";
+"onboarding.page2.title" = "Even if it's not liters of water and yoga";
+"onboarding.button.title" = "Now that's technology!";
+
+/* Weekdays (Full & Short) */
+"weekday.monday" = "Monday";
+"weekday.tuesday" = "Tuesday";
+"weekday.wednesday" = "Wednesday";
+"weekday.thursday" = "Thursday";
+"weekday.friday" = "Friday";
+"weekday.saturday" = "Saturday";
+"weekday.sunday" = "Sunday";
+
+"weekday.short.monday" = "Mon";
+"weekday.short.tuesday" = "Tue";
+"weekday.short.wednesday" = "Wed";
+"weekday.short.thursday" = "Thu";
+"weekday.short.friday" = "Fri";
+"weekday.short.saturday" = "Sat";
+"weekday.short.sunday" = "Sun";
+
+/* Filters */
+"filters.title" = "Filters";
+"filters.allTrackers" = "All trackers";
+"filters.todayTrackers" = "Trackers for today";
+"filters.completed" = "Completed";
+"filters.uncompleted" = "Uncompleted";

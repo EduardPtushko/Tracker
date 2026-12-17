@@ -20,9 +20,9 @@ final class TrackerTypeSelectionViewController: UIViewController {
 
     // MARK: - UI Elements
 
-    private let habitButton = TrackerButton(title: "Привычка")
+    private let habitButton = TrackerButton(title: L10n.TrackerType.habitTitle)
     private let irregularEventButton = TrackerButton(
-        title: "Нерегулярное событие"
+        title: L10n.TrackerType.irregularEventTitle
     )
 
     private lazy var contentStack: UIStackView = {
@@ -60,7 +60,7 @@ final class TrackerTypeSelectionViewController: UIViewController {
 
     private func setupView() {
         view.backgroundColor = .systemBackground
-        title = "Создание трекера"
+        title = L10n.TrackerType.title
         view.addSubview(contentStack)
     }
 

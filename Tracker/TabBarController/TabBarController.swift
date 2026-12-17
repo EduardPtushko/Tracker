@@ -9,6 +9,18 @@ import UIKit
 
 final class TabBarController: UITabBarController {
 
+    private let dataStore: any TrackerDataStoreProtocol
+
+    init(dataStore: any TrackerDataStoreProtocol = TrackerDataStore()) {
+        self.dataStore = dataStore
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        nil
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         setupTabBarAppearance()
@@ -24,28 +36,29 @@ final class TabBarController: UITabBarController {
         appearance.backgroundColor = .systemBackground
 
         tabBar.standardAppearance = appearance
-        if #available(iOS 15.0, *) {
-            tabBar.scrollEdgeAppearance = appearance
-        }
     }
 
     private func setUpTabs() {
-        let trackersViewController = TrackersViewController(viewModel: TrackersViewModel())
+        let trackersViewController = TrackersViewController(
+            viewModel: TrackersViewModel(dataStore: dataStore)
+        )
         let navTrackers = UINavigationController(
             rootViewController: trackersViewController
         )
         navTrackers.tabBarItem = UITabBarItem(
-            title: "Трекеры",
+            title: L10n.Trackers.title,
             image: UIImage(resource: .tabTrackers),
             selectedImage: nil
         )
-       
-        let statisticsViewController = StatisticsViewController()
+
+        let statisticsViewController = StatisticsViewController(
+            viewModel: StatisticsViewModel(dataStore: dataStore)
+        )
         let navStatistics = UINavigationController(
             rootViewController: statisticsViewController
         )
         navStatistics.tabBarItem = UITabBarItem(
-            title: "Статистика",
+            title: L10n.Statistics.title,
             image: UIImage(resource: .tabStatistics),
             selectedImage: nil
         )
